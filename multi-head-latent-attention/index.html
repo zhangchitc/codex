@@ -58,36 +58,36 @@
       "@type": "Clip",
       "name": "压缩公式定义",
       "startOffset": 198,
-      "endOffset": 387,
+      "endOffset": 386,
       "url": "https://zhangchitc.com/codex/multi-head-latent-attention/?t=198"
     },
     {
       "@type": "Clip",
       "name": "矩阵吸收：Matrix Absorption",
-      "startOffset": 387,
-      "endOffset": 575,
-      "url": "https://zhangchitc.com/codex/multi-head-latent-attention/?t=387"
+      "startOffset": 386,
+      "endOffset": 574,
+      "url": "https://zhangchitc.com/codex/multi-head-latent-attention/?t=386"
     },
     {
       "@type": "Clip",
       "name": "RoPE的加入会破坏矩阵压缩",
-      "startOffset": 575,
-      "endOffset": 674,
-      "url": "https://zhangchitc.com/codex/multi-head-latent-attention/?t=575"
+      "startOffset": 574,
+      "endOffset": 673,
+      "url": "https://zhangchitc.com/codex/multi-head-latent-attention/?t=574"
     },
     {
       "@type": "Clip",
       "name": "解耦RoPE：把内容和位置的点积分开",
-      "startOffset": 674,
-      "endOffset": 823,
-      "url": "https://zhangchitc.com/codex/multi-head-latent-attention/?t=674"
+      "startOffset": 673,
+      "endOffset": 822,
+      "url": "https://zhangchitc.com/codex/multi-head-latent-attention/?t=673"
     },
     {
       "@type": "Clip",
       "name": "Value 吸收：先加权求和，再投影",
-      "startOffset": 823,
+      "startOffset": 822,
       "endOffset": 940,
-      "url": "https://zhangchitc.com/codex/multi-head-latent-attention/?t=823"
+      "url": "https://zhangchitc.com/codex/multi-head-latent-attention/?t=822"
     },
     {
       "@type": "Clip",
@@ -137,8 +137,11 @@
         </div>
       </div>
       <div class="rail-wrap"><div class="rail">
-        <h2 class="rail-head">章节</h2>
-        <div class="rail-list">
+        <div class="rail-head rail-tabs" role="tablist">
+          <button class="rail-tab" role="tab" id="tab-chapters" aria-controls="rail-chapters" aria-selected="true">章节</button>
+          <button class="rail-tab" role="tab" id="tab-transcript" aria-controls="rail-transcript" aria-selected="false">文字稿</button>
+        </div>
+        <div class="rail-list" id="rail-chapters" role="tabpanel" aria-labelledby="tab-chapters">
           <button class="chapter">
             <span class="time">0:00</span>
             <span class="name">开场</span>
@@ -160,22 +163,22 @@
             <span class="bar"><i></i></span>
           </button>
           <button class="chapter">
-            <span class="time">6:27</span>
+            <span class="time">6:26</span>
             <span class="name">矩阵吸收：Matrix Absorption</span>
             <span class="bar"><i></i></span>
           </button>
           <button class="chapter">
-            <span class="time">9:35</span>
+            <span class="time">9:34</span>
             <span class="name">RoPE的加入会破坏矩阵压缩</span>
             <span class="bar"><i></i></span>
           </button>
           <button class="chapter">
-            <span class="time">11:14</span>
+            <span class="time">11:13</span>
             <span class="name">解耦RoPE：把内容和位置的点积分开</span>
             <span class="bar"><i></i></span>
           </button>
           <button class="chapter">
-            <span class="time">13:43</span>
+            <span class="time">13:42</span>
             <span class="name">Value 吸收：先加权求和，再投影</span>
             <span class="bar"><i></i></span>
           </button>
@@ -184,6 +187,56 @@
             <span class="name">MLA整体架构</span>
             <span class="bar"><i></i></span>
           </button>
+        </div>
+        <div class="rail-list rail-transcript" id="rail-transcript" role="tabpanel" aria-labelledby="tab-transcript" hidden>
+          <section>
+            <h3 class="t-chapter">开场</h3>
+            <p class="t-para" data-t="0"><button class="time t-seek" aria-label="从 0:00 开始播放">0:00</button><span>2025年1月27号，英伟达一天之内蒸发了将近6000亿美元市值，是美股历史上单日蒸发最多的一次，而引爆它的就是DeepSeek。大家震惊地发现，DeepSeek-R1的训练成本算出来连GPT-4的十分之一都不到，可成绩却能和GPT-4o的评测结果不相上下。那它为什么能这么省呢？它的关键架构之一就是Multi-Head Latent Attention多头潜在注意力，简称MLA，它能大大压缩注意力这块的显存，尤其是推理时的KV Cache。这期视频我们就来一步步拆解它的原理。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">多头注意力的问题：KV Cache显存占用太大</h3>
+            <p class="t-para" data-t="31"><button class="time t-seek" aria-label="从 0:31 开始播放">0:31</button><span>我们在之前介绍过KV Cache到底占用了多少显存，先来简单复习一下。Transformer推理的时候，多头注意力计算会把每个token映射出来的Key还有Value向量都存下来，这就是KV Cache，上下文越长，它占的显存就越多。每个头的Key和Value都是独立的，假设Transformer有L层解码器，然后每个解码器有h个头，每个头的维数是dh，那么一个token它占用的KV Cache的大小就是2 * L * h * dh。以DeepSeek-V2为例，它的注意力头数是128，而且每个头都是128维，2乘128乘128，每个token它占用的就是L乘32768个元素。这就是多头注意力的问题，KV Cache的显存占用太大了。</span></p>
+            <p class="t-para" data-t="77"><button class="time t-seek" aria-label="从 1:17 开始播放">1:17</button><span>所以针对这个问题有一些直接的改进，比如说中间这种叫做Multi-Query Attention多查询注意力，简称MQA，所有的Q头共享同一套Key和Value，KV头数直接变成1。显存确实节省了，可是代价也很直接，就是所有的注意力都是基于同一份Key和Value，多头的优势又被打了折扣，模型输出的质量会显著下降。右边的是Grouped-Query Attention分组查询注意力，简称GQA，Q头会被分成若干个组，同一组的头共享一套K和V，KV头数可以变成之前的几分之一。其实GQA就是MQA的一种一般形式，代价都是好几个头只能共享同一份K和V，头和头之间原本的差异被削掉了，模型的效果上就要做取舍。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">低秩联合压缩：Low-Rank Key-Value Joint Compression</h3>
+            <p class="t-para" data-t="122"><button class="time t-seek" aria-label="从 2:02 开始播放">2:02</button><span>那么除了MQA和GQA，还有什么其他的优化KV Cache的思路吗？DeepSeek提出了一种全新的方法，叫做Low-Rank Key-Value Joint Compression低秩联合压缩。它的核心思想是把每个token的向量先进行压缩，压缩后的结果叫做Latent Vector潜向量，KV Cache里不再存Key和Value向量，而是缓存潜向量。之后要计算注意力分数的时候，再利用潜向量把所有头的Key还有Value解压缩，也就是投影出来。这里低秩的意思是说潜向量的维数很低，要远远低于原先所有KV的总维数，然后联合是指Key还有Value不再单独地压缩和解压，而是共用一份压缩后的潜向量。那么利用低秩联合压缩的注意力计算方式，就是Multi-Head Latent Attention多头潜在注意力MLA。</span></p>
+            <p class="t-para" data-t="175"><button class="time t-seek" aria-label="从 2:55 开始播放">2:55</button><span>我们假设潜向量的维数是dc，那么MLA每个token它占用的KV Cache就变成了L * dc。DeepSeek-V2里的潜向量维数是512，所以每个token它只需要占用L * 512个元素。还记得前面多头注意力是L * 32768对吧，所以它只有朴素的多头注意力KV Cache占用的1/60。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">压缩公式定义</h3>
+            <p class="t-para" data-t="198"><button class="time t-seek" aria-label="从 3:18 开始播放">3:18</button><span>那么潜向量具体是怎么计算的呢？假设ht是当前token的输入向量，一共是5120维，那么潜向量cKVt则是由一个降维矩阵WDKV乘ht得到的，这里D的含义就是Down，也就是向下投影的意思。潜向量的维数是512，只有输入向量的1/10。推理时缓存的就是这个向量。然后计算多头注意力需要Key和Value的向量时，则用潜向量分别乘上升维矩阵WUK和WUV，就能得到kt和vt了，这里U的意思就是Up，也就是向上投影。我们可以看到k和v向量的维数是16384，但是逻辑上理解其实对应了128个头，然后每个头分别是一个128维的向量，只是真实计算中会把它们拼成一个128 * 128的向量方便计算。</span></p>
+            <p class="t-para" data-t="255"><button class="time t-seek" aria-label="从 4:15 开始播放">4:15</button><span>看到这里大家可能会疑惑，KV Cache的压缩率这么高，会不会同时也牺牲了模型的质量呢？其实我们可以回到原始的多头注意力计算本身，Key和Value其实原来都是输入向量ht通过投影得到的，但是ht并不完全是为注意力设计的，FFN前馈网络以及后面层的解码器都要用到它，所以可以把它理解成是一个Transformer里的数据总线，注意力真正要用的只是其中的一部分。所以MLA正是抓住了这一点，设计了潜向量这个核心的结构，来抓取真正需要进入注意力的关键信息，同时又保留了完整的多头结构，不同头之间可以有不同的K、V信息，所以在架构上是完全还原之前的多头注意力的。它压缩的只是原本就不需要进入注意力的冗余信息，对于模型的输出质量影响也就很小了。</span></p>
+            <p class="t-para" data-t="309"><button class="time t-seek" aria-label="从 5:09 开始播放">5:09</button><span>OK，然后不仅对于KV可以做低秩压缩，对于Query也可以。将输入ht乘上一个降维矩阵WDQ，就得到了Query的潜向量cQt，它的维数是1536，然后计算注意力需要Query向量时，再用cQt乘上升维矩阵WUQ，就得到qt了。这里可能符号比较多，大家可能看得有点晕，没关系，你只要抓住最关键的两个潜向量即可，所有的概念都是围绕着它们两个展开的。同样qt是16384维，同样对应的是128个头，然后每个头128维。聪明的同学可能已经意识到了，Query并不需要进KV Cache，cQt用完就可以丢掉了，那为什么还要压缩呢？对于推理阶段确实没有优化作用，Query的低秩压缩优化的是模型的训练阶段。因为训练时每一层的中间结果都要保存下来做反向传播，Query先压到1536维，就能减少训练时激活值占的显存。所以KV的压缩是为了推理时减小KV Cache的大小，而Query的压缩则是为了训练时减少中间激活值的大小。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">矩阵吸收：Matrix Absorption</h3>
+            <p class="t-para" data-t="386"><button class="time t-seek" aria-label="从 6:26 开始播放">6:26</button><span>其实低秩联合压缩不仅仅只是减少KV Cache，它还能极大地减少推理时的计算量。这听起来可能有点反直觉，按常理来说，有压缩就得有解压，每生成一个新的token，相比之前注意力的计算还需要压缩和解压缩，应该要额外增加很多计算量才对？这就要用到一个技巧，叫做矩阵吸收。我们假设最新的是第i个token，那么为了预测下个token，我们需要将qi向量和前面所有token的k向量做点积。其中每一项qi点乘kj，可以写成qi的转置乘以kj的形式，然后我们把kj换成低秩压缩后的定义，也就是WUK乘cKVj。根据矩阵乘法的结合律，我们可以改一下括号，先算qi的转置乘以WUK，再去乘cKVj。这两种写法结果是一模一样的对吧，只是计算的顺序变了。</span></p>
+            <p class="t-para" data-t="443"><button class="time t-seek" aria-label="从 7:23 开始播放">7:23</button><span>那这两种顺序会有什么差别呢？我们假设当前的token前面有100个token，然后对比一下两种算法。左边是把WUK合并进Key向量，也就是原来的这个顺序，那么对前面的每个token，第一步都要先算WUK乘cKVj，这个矩阵乘法的复杂度是16384乘512乘1次，因为WUK它是一个16384 * 512的升维矩阵，然后第二步再左乘qi的转置，这一步的复杂度是1乘16384乘1。第一步和第二步每个token都要做一遍，所以100个token就是两步加起来以后再乘以100。具体次数不用去算，你只要能注意到这个第一步是一个非常慢的矩阵乘法就行了。然后看一下如果是把WUK合并进Query向量会怎么样，第一步是把qi的转置乘上WUK，复杂度同样是16384乘512乘1次，但是把WUK合并进q向量以后就不用每次都做了，可以保存下来，然后用这个结果和其他token的潜向量cKVj相乘，这样每次向量点积的复杂度就只是1 * 512 * 1，所以总的计算复杂度就是第一步加上第二步乘以100。计算量最大的第一步它只用做一次，后面循环每次的点积复杂度都是一个很小的潜向量维数的小点积。所以把这两种计算顺序放在一起比较就发现，当n等于100的时候，把WUK先合并进Query大概少算100倍，而且上下文越长，差距越大。</span></p>
+            <p class="t-para" data-t="550"><button class="time t-seek" aria-label="从 9:10 开始播放">9:10</button><span>所以大家可以看到，矩阵吸收的本质就是写代码时常说的循环不变量外提，WUK对于所有的Key都是一样的，那就不应该放在循环里面算n遍，而是应该挪到循环的外面只算一遍。所以低秩联合压缩它不仅仅极大地减小了KV Cache的显存占用，而且结合矩阵吸收，还能显著地降低推理计算量。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">RoPE的加入会破坏矩阵压缩</h3>
+            <p class="t-para" data-t="574"><button class="time t-seek" aria-label="从 9:34 开始播放">9:34</button><span>MLA看起来非常完美对吧，但是我们忘了一件事，就是位置编码。目前最前沿的大模型基本都在用RoPE旋转位置编码，它会按照token所在的位置，把Query和Key分别旋转一个角度。我们把它加进刚才的式子看一看，于是qi变成了RoPE(i)乘qi，然后kj变成了RoPE(j)乘kj，然后再做点积。展开以后，整个q向量的转置就变成了qi的转置乘上RoPE(i)的转置。然后中间这一步一步的推导都是典型的旋转位置编码的变换，在之前讲RoPE那期视频都完整地推导过，我们就不再重复推导了，如果这些式子看不懂的话，可以翻一下之前的视频复习。到了最后一步，我们把kj展开成WUK乘以潜向量cKVj的形式。</span></p>
+            <p class="t-para" data-t="629"><button class="time t-seek" aria-label="从 10:29 开始播放">10:29</button><span>问题就出现在这个RoPE(j-i)上。我们发现，如果还想按照之前来做矩阵吸收的话，是不是就不行了？因为qi的转置和投影矩阵WUK之间出现了这个RoPE矩阵，但是这个矩阵和右边的潜向量是相关的，它不再是一个固定的矩阵了，而是右边的这个cKVj一变，那么RoPE(j-i)也就跟着变，所以我们没有办法提前算好一份和j无关的中间结果，这个时候就只能按照原来的顺序老老实实计算。所以旋转位置编码的加入，它破坏了矩阵吸收，使得这个点积的计算又回到了之前计算量巨大的原始维度。那么这个要怎么解决呢？</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">解耦RoPE：把内容和位置的点积分开</h3>
+            <p class="t-para" data-t="673"><button class="time t-seek" aria-label="从 11:13 开始播放">11:13</button><span>既然RoPE和内容的投影混在一起会出问题的话，DeepSeek的做法就是把它们拆开，每个头的Key向量和Query向量都被分成了两个部分。一部分是内容分支，就是之前按照潜向量投影出来的QKV向量，这一段完全不加RoPE，所以矩阵吸收是可以正常工作的。第二部分是RoPE分支，专门负责位置信息的编码。两部分拼起来以后再做点积，正好就等于两段各自的点积相加，于是注意力分数就是内容分数加上RoPE分数，这个就叫Decoupled RoPE解耦旋转位置编码。</span></p>
+            <p class="t-para" data-t="713"><button class="time t-seek" aria-label="从 11:53 开始播放">11:53</button><span>那RoPE分支又是怎么计算的呢？对于Key向量，则是直接拿输入向量ht乘一个新的投影矩阵WKR，再按当前的token位置做一次RoPE旋转，得到kRt，它没有经过潜向量的压缩和解压，只有64维，是内容分支的一半，而且所有头共享这一份。对于Query，则是从Query的潜向量cQt出发，乘上投影矩阵WQR再旋转，得到qRt，一共是8192维，其实它逻辑上表示的是128个头，然后每个头分别是一个64维的向量。所有符号里这个R的含义就是Rotate旋转的意思。</span></p>
+            <p class="t-para" data-t="761"><button class="time t-seek" aria-label="从 12:41 开始播放">12:41</button><span>那为什么RoPE分支要设计成Key只有一份，而Query却要每个头各一份呢？关键在于这个kRt它是要存进KV Cache的，因为它不是从潜向量cKVt解压出来的，输入向量ht在推理时又不缓存，所以只能把旋转好的这个kRt直接存下来了。如果每个头各一份，那么每个token就要多存128 * 64 = 8192个数，好不容易压下来的KV缓存又加回去了。而qRt用完就丢掉了，根本不占缓存，所以就可以每个头各一份，尽量保留每个头查询的多样性。所以每个token它的KV Cache占用就是L * (dc + dr)，dc就是之前的潜向量的大小512，然后dr就是RoPE分支的维数64，稍微增长了一点点。我理解这样设计是在KV Cache的限制下，尽可能保留模型表达能力的一种取舍。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">Value 吸收：先加权求和，再投影</h3>
+            <p class="t-para" data-t="822"><button class="time t-seek" aria-label="从 13:42 开始播放">13:42</button><span>然后我们看看解耦后注意力的完整计算过程。首先点积拆成了两个部分，内容部分的贡献是qCi点乘kCj，然后RoPE部分的贡献是qRi点乘kRj，因为kRj只有64维，而且直接就在缓存里面，所以直接算就可以了。两项加起来之后，再除以根号下每个头的内容部分加上RoPE部分的维度，也就是128 + 64，再做softmax，就得到了当前的token i对于前面这个token j的注意力权重A(i,j)。</span></p>
+            <p class="t-para" data-t="856"><button class="time t-seek" aria-label="从 14:16 开始播放">14:16</button><span>然后是对v向量的加权求和，输出oi就是用这些权重，把前面每个token的vj加起来，写成对所有的j求和A(i,j)然后乘以vj。我们把vj展开成WUV乘以潜向量cKVj的形式，因为WUV和这个j是没有关系的，所以可以把它从求和符号里面整个提出来，放在最前面。也就是说，可以先用这些权重把前面所有token的潜向量混合加权之后，最后再总的做一次升维。因为所有头的输出最后还要再乘一个输出矩阵WO，而WO和WUV都是固定的权重，所以可以预先在最开始的时候合并成一个矩阵。所以我们发现，这里又用到了矩阵吸收的技巧对不对？</span></p>
+            <p class="t-para" data-t="906"><button class="time t-seek" aria-label="从 15:06 开始播放">15:06</button><span>不知道大家有没有看出来矩阵吸收的规律，其实MLA一共有三个上投影矩阵，Key的WUK可以和Query的WUQ预先合并成一个矩阵，然后Value的WUV可以和输出矩阵WO预先合并成一个矩阵，所以推理的时候，上投影不再需要单独计算了，缓存里的token始终只用512维的潜向量cKVj参与运算，压缩了却不用解压，这就是MLA最巧妙的地方。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">MLA整体架构</h3>
+            <p class="t-para" data-t="940"><button class="time t-seek" aria-label="从 15:40 开始播放">15:40</button><span>最后我们完整地复习一下MLA的总体架构。输入向量ht会同时做三次投影，左边乘以WDQ降维成为Query的潜向量cQt，然后右边乘以WDKV降维成为KV的潜向量cKVt，然后中间是乘以WKR再做一次RoPE旋转得到kRt。然后潜向量cQt往上分成两个分支，首先内容分支乘以WUQ得到每个头的Query qCt，然后RoPE分支是乘以WQR然后再旋转，得到每个头的Query qRt，这两部分拼接在一起，就是每个头的总的Query。潜向量cKVt往上则分别是乘以WUK和WUV，得到每个头的kCt和vCt，kCt和中间所有头共享的kRt拼接起来就是每个头总的Key，然后vCt就是每个头的Value。最后Query、Key还有Value一起送进Multi-Head Attention多头注意力计算，就得到最后的MLA的分数了。</span></p>
+          </section>
+          <p class="t-note">根据视频字幕整理</p>
         </div>
       </div></div>
       <div class="info">

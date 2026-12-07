@@ -79,29 +79,29 @@
       "@type": "Clip",
       "name": "算子融合的关键：在线Softmax",
       "startOffset": 433,
-      "endOffset": 564,
+      "endOffset": 563,
       "url": "https://zhangchitc.com/codex/flash-attention/?t=433"
     },
     {
       "@type": "Clip",
       "name": "FlashAttention：继续用在线Softmax的思路建立递归式",
-      "startOffset": 564,
-      "endOffset": 717,
-      "url": "https://zhangchitc.com/codex/flash-attention/?t=564"
+      "startOffset": 563,
+      "endOffset": 716,
+      "url": "https://zhangchitc.com/codex/flash-attention/?t=563"
     },
     {
       "@type": "Clip",
       "name": "Tiling：将QKV分成一段段的小矩阵批量处理",
-      "startOffset": 717,
-      "endOffset": 790,
-      "url": "https://zhangchitc.com/codex/flash-attention/?t=717"
+      "startOffset": 716,
+      "endOffset": 789,
+      "url": "https://zhangchitc.com/codex/flash-attention/?t=716"
     },
     {
       "@type": "Clip",
       "name": "总结：省的不是乘法，是搬运",
-      "startOffset": 790,
+      "startOffset": 789,
       "endOffset": 837,
-      "url": "https://zhangchitc.com/codex/flash-attention/?t=790"
+      "url": "https://zhangchitc.com/codex/flash-attention/?t=789"
     }
   ]
 }
@@ -144,8 +144,11 @@
         </div>
       </div>
       <div class="rail-wrap"><div class="rail">
-        <h2 class="rail-head">章节</h2>
-        <div class="rail-list">
+        <div class="rail-head rail-tabs" role="tablist">
+          <button class="rail-tab" role="tab" id="tab-chapters" aria-controls="rail-chapters" aria-selected="true">章节</button>
+          <button class="rail-tab" role="tab" id="tab-transcript" aria-controls="rail-transcript" aria-selected="false">文字稿</button>
+        </div>
+        <div class="rail-list" id="rail-chapters" role="tabpanel" aria-labelledby="tab-chapters">
           <button class="chapter">
             <span class="time">0:00</span>
             <span class="name">开场</span>
@@ -182,20 +185,76 @@
             <span class="bar"><i></i></span>
           </button>
           <button class="chapter">
-            <span class="time">9:24</span>
+            <span class="time">9:23</span>
             <span class="name">FlashAttention：继续用在线Softmax的思路建立递归式</span>
             <span class="bar"><i></i></span>
           </button>
           <button class="chapter">
-            <span class="time">11:57</span>
+            <span class="time">11:56</span>
             <span class="name">Tiling：将QKV分成一段段的小矩阵批量处理</span>
             <span class="bar"><i></i></span>
           </button>
           <button class="chapter">
-            <span class="time">13:10</span>
+            <span class="time">13:09</span>
             <span class="name">总结：省的不是乘法，是搬运</span>
             <span class="bar"><i></i></span>
           </button>
+        </div>
+        <div class="rail-list rail-transcript" id="rail-transcript" role="tabpanel" aria-labelledby="tab-transcript" hidden>
+          <section>
+            <h3 class="t-chapter">开场</h3>
+            <p class="t-para" data-t="0"><button class="time t-seek" aria-label="从 0:00 开始播放">0:00</button><span>FlashAttention论文里有一组benchmark的结果，同样训练一个GPT-2模型，用HuggingFace的实现要十天，用英伟达MegatronLM的实现要五天，换成FlashAttention只要两天半。训练时长缩短了一大半，而且训出来的模型质量完全一样。同时显存的读写从35GB降到了4.4GB，差不多降了八倍。到今天，FlashAttention这一类的算法已经是现代大模型技术栈里的默认选项了，从PyTorch 2、Hugging Face到vLLM，几乎所有的高性能的attention实现，用的都是它。它到底是怎么做到的呢？今天我们就来了解一下。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">GPU 显存是分层的：层级越高越快，也越小</h3>
+            <p class="t-para" data-t="34"><button class="time t-seek" aria-label="从 0:34 开始播放">0:34</button><span>我们先要知道GPU里的显存是分层的。最上面这一层叫做SRAM，每个SM计算单元上都有，A100上带宽大概是每秒19TB，但整张卡所有计算单元SRAM加起来只有20MB左右。中间这层是HBM高带宽显存，这是过去几个月被炒上天的美光、海力士这些公司的核心产品，A100上只有40GB，但是带宽是每秒1.5TB。最下面是CPU这边的DRAM，容量能上TB，但是带宽只有每秒12.8GB，和上面两层完全不在一个量级。</span></p>
+            <p class="t-para" data-t="63"><button class="time t-seek" aria-label="从 1:03 开始播放">1:03</button><span>它们的区别是，HBM是长期的仓库，模型的权重、KV Cache、每一层的激活值，全都存放在这里；SRAM是临时的工作区，只放当前正在处理的那一小块数据，运算一跑完就释放掉。因为计算单元没法直接对HBM的数进行计算，任何一个数字想要参与运算，那么必须先从HBM搬运到片上的SRAM。所以想让GPU跑得快，就必须让数据尽量待在SRAM里算完，少在计算的中途从HBM读写数据。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">假设提示词有 n 个 token、每个 token 向量 d 维 —— Q、K、V 各是一个 n×d 矩阵</h3>
+            <p class="t-para" data-t="90"><button class="time t-seek" aria-label="从 1:30 开始播放">1:30</button><span>有了这个背景，我们再看看Attention要处理的数据有多大。公式在KV Cache那期视频里讲过，没看过的朋友可以去那期视频里看一下详细的介绍，这里我们直接给结论。假设你的提示词有n个token，每个token投影出的向量维度是d，那么QKV就都是一个n×d的矩阵。Attention就等于Q乘以K的转置以后再除以一个根号d，然后对于每行做一个Softmax，得到一个n×n的中间矩阵以后，然后再把这个矩阵和V矩阵相乘，得到结果输出的这个O，也是一个n×d的矩阵。</span></p>
+            <p class="t-para" data-t="124"><button class="time t-seek" aria-label="从 2:04 开始播放">2:04</button><span>这里要特别强调的是：n是上下文的长度，通常可以到达十万甚至百万这个量级，而d是每个头的维数，一般常见的模型里面就是32、64、128，它是个常数。所以我们可以看到，无论是QKV这些n×d的矩阵，还是这个Softmax n×n的大表，都远远超过了SRAM的大小，所以它们只能存放进HBM里面。只有单个token的qkv还有结果的o向量，这些大小和n没有关系的数据，才可以一次被完整地塞进SRAM里面，所以这就是Transformer在GPU上计算最底层的核心限制。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">深入矩阵计算内部：注意力分数绝对值 → Softmax 相对值 → 加权 v 向量</h3>
+            <p class="t-para" data-t="157"><button class="time t-seek" aria-label="从 2:37 开始播放">2:37</button><span>那到底Attention计算慢在哪里呢？我们先把计算过程拆到最细，看清楚每一步到底在干什么。</span></p>
+            <p class="t-para" data-t="163"><button class="time t-seek" aria-label="从 2:43 开始播放">2:43</button><span>第一步，S = Q * K的转置。我们重点关注第一行在整个计算过程中的数据变换，它是q1向量分别和k1、k2一直到kN做点积，得到n个数，也就是第一个token对于其他所有token的注意力分数。注意这个时候它是一个绝对值，没有归一化。然后这里我也没有写S除以根号d的系数，只是为了HTML看着更简洁，但是其实并不影响理解。第二步，P = S的每一行做Softmax。softmax其实就是把这一行的绝对值分数，变成一组总和为1的概率分布。具体就是每一个分数取指数，然后再除以这一行所有指数的总和。所以p1、p2一直到pN加起来正好等于1。第三步，O = P * V。我们继续看第一个token对应的行，p1乘以V矩阵，展开来其实就是v1向量乘p11，加上v2乘p12，一直到vN乘p1N，说白了就是把所有token的v向量，按刚才那组注意力系数加权，累加成一个输出向量o1。</span></p>
+            <p class="t-para" data-t="224"><button class="time t-seek" aria-label="从 3:44 开始播放">3:44</button><span>因为我们刚才说过，任何大小和n有关的数据都没法塞进SRAM里面，所以我们回到第一步，我们只能每次从HBM里面取出一个q向量和k向量，做完点积得到结果以后，马上就要把这个结果写回进HBM里面，否则SRAM里面是放不下一整行所有n个结果的。然后第二步和第三步也是类似，每次都是从HBM里面取出上一步的结果，然后进行运算以后，再写回HBM。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">注意力矩阵计算的瓶颈：大量 GPU 消耗在等待 HBM</h3>
+            <p class="t-para" data-t="250"><button class="time t-seek" aria-label="从 4:10 开始播放">4:10</button><span>所以这张图描述了标准的Attention在GPU上的计算过程。每一次我们都是从HBM里面读出一部分数据，计算后再写回HBM，这样的过程一共要进行三次。但是我们前面说过，HBM的读写速度要比SRAM慢得多，所以你们发现这个计算过程中有大量时间都被浪费在了把中间结果写入和读取HBM的过程中。所以很自然我们就有一个朴素的想法，那就是能不能避免把这些中间结果写回HBM，我们把所有的计算都串在一起，全部算完之后再写回？最大可能避免在HBM上浪费时间？对应到刚才的矩阵计算里面，我们想做的就是，假如说一开始我们读入q1、k1、v1这三个向量，然后先做点积得到q1k1，然后我们这时候不写回HBM了，我们直接进行下一步运算，看看我们怎么能得到这个softmax的概率p11，然后呢我们再把这个p11乘v1后，累加到o1上，然后循环所有的k2、v2，一直到kN、vN，直到得到这个o向量，最后再写回HBM。</span></p>
+            <p class="t-para" data-t="311"><button class="time t-seek" aria-label="从 5:11 开始播放">5:11</button><span>这就是算子融合Kernel Fusion的直观思路。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">一个理论上的融合算子 —— 但 eˣ 会溢出</h3>
+            <p class="t-para" data-t="315"><button class="time t-seek" aria-label="从 5:15 开始播放">5:15</button><span>其实马上可以想到一个做法，我们直接看代码。输入q是这一行的query向量，K和V是完整的两个矩阵。我们定义变量d是softmax的分母，初始时是0；然后o是最终的输出向量，初始的时候也全是0。然后循环kv，这里代表我们不断地从HBM里面读一个k、读一个v，然后x = q @ k * scale，scale是Attention最初的那个缩放系数根号d。然后接下来我们会看到，我们把x的指数乘上v以后，直接累加进了o。什么意思呢？就是我们看到Softmax里不是x的指数除以所有x的指数的总和对不对，我们循环到x这里的时候，就是我们不知道这个总和，那我们先不管，我们先只用分子当加权系数乘到v向量里面，然后累加进o。然后在最后x循环完毕以后，这个时候这个d里面，是不是就得到Softmax里分母的总和数对不对，所以我们一次性返回o除以d。因为softmax的分母对于这一整行是同一个数，先除还是后除结果是一样的，也就是我们分开统计了Softmax分子和分母对结果这个o的影响，但是不改变o。</span></p>
+            <p class="t-para" data-t="382"><button class="time t-seek" aria-label="从 6:22 开始播放">6:22</button><span>这段代码其实就是我们要的那个融合算子：K和V从HBM里面只读了一遍，然后整个算法的中间结果x、o、d大小都是和n无关的标量，都可以在SRAM里面完成计算，最后再把这个o写回HBM里面即可。但它有一个致命的问题：就是这里x的指数会溢出。因为x是两个向量的点积，量级完全不受控，而浮点数的表示范围是有限的，一不小心点积的指数就已经爆炸了。所以真实的Softmax都会先减掉一个基准再取指数，这个做法我们叫safe softmax。很明显它们两个是等价的，就相当于把原来softmax的分子和分母同时乘上e^(-m)。通常我们会取这个m等于所有x的最大值，那么每个x_i - m就小于等于零了，e^(x_i - m)就全部落在0到1的区间之内，指数再也不会溢出了。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">算子融合的关键：在线Softmax</h3>
+            <p class="t-para" data-t="433"><button class="time t-seek" aria-label="从 7:13 开始播放">7:13</button><span>我们可以看左边这段safe softmax的朴素实现，它要扫三遍。第一遍把这一行的最大值m找出来；然后第二遍每一项减去m以后取指数，然后累加进分母d；第三遍才轮到每一项除以这个d，得到Softmax。这里d(i)是等于前i项的所有分母的和，注意这里每一项减的基准都是m(N)，也就是整行的全局最大值。而m(N)是要提前扫描整行才知道的，所以第二遍的这个计算必须等第一遍跑完才能算。</span></p>
+            <p class="t-para" data-t="465"><button class="time t-seek" aria-label="从 7:45 开始播放">7:45</button><span>有什么办法能不扫描这么多遍吗？那就是在线Softmax。它的基本思想就是说，如果这个m(N)全局最大值是额外扫描的来源，那么我们就干掉它。我们把分母重新定义一下，设d'(i)也是前i项之和，但是它们这里每一项减的不再是m(N)了，而是m(i)，也就是前i项的最大值。那么这么一改，这个d'(i)它就只依赖前i项了对吧，就可以边扫边算完了，完全没问题。而且我们最终要的这个d(N)和这个d'(N)是同一个东西，因为它们定义是完全一样的对吧。</span></p>
+            <p class="t-para" data-t="497"><button class="time t-seek" aria-label="从 8:17 开始播放">8:17</button><span>关键在于，使用这个新的定义之后，这个d'(i)和d'(i-1)之间可以建立一个递归式：d'(i)等于d'(i-1)乘上一个修正因子e^(m(i-1) - m(i))，再加上e^(x_i - m(i))。因为这个d'(i-1)里的每一项，都是按照m(i-1)作为基准算出来的，现在这个基准要换成m(i)对不对，所以我们把它整个旧的这个和乘上一个修正因子，然后我们发现这个修正因子里面这两项直接就抵消了，每一项的基准就都换过来了。然后我们再加上第i项的贡献，最后就得到了这个项，正好就是d'(i)。</span></p>
+            <p class="t-para" data-t="541"><button class="time t-seek" aria-label="从 9:01 开始播放">9:01</button><span>所以看到在线softmax代码只需要做非常小的改动，引入m_old表示前一项的最大值，然后再更新m，然后根据递归式，d = d * 修正因子e^(m_old - m)，然后再加上第i项e^(x_i - m)。最大值m和分母d，在一遍里同时算完了。三趟就变两趟。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">FlashAttention：继续用在线Softmax的思路建立递归式</h3>
+            <p class="t-para" data-t="563"><button class="time t-seek" aria-label="从 9:23 开始播放">9:23</button><span>OK，那我们尝试把在线Softmax的方法应用到Attention计算里，就是左边这段代码，它需要扫描两遍得到结果。第一遍就是遍历所有的k向量，用刚才这个递归式把最大值m和分母之和d算出来；然后第二次我们再走一遍K和V，就按照safe softmax的定义，每一项算e^(q·k*scale - m)，加权乘上v，累加进o。这个算法已经不会数值溢出了，是实际可运行的代码了，而且相比最朴素的Attention计算，它只需要扫描两遍了，但是还能不能继续接着优化呢？我们观察到，这里这个o(i)的定义是根据safe softmax，里面每一项都是用的m(N)全局最大值和d(N)全局分母之和对吧。这个问题是不是和上一页里这个d(i)的m(N)一样？我们是不是可以使用老办法，改变o(i)里的定义，让每一项不再依赖于全局最大值和全局分母之和呢？</span></p>
+            <p class="t-para" data-t="622"><button class="time t-seek" aria-label="从 10:22 开始播放">10:22</button><span>答案是可以的。我们定义o'(i)，把里面的m(N)和d(N)替换成前i项的最大值m(i)和前i项的分母之和d'(i)，那么这样o'(i)就只依赖前i项了，并且最终我们要的o(N)和o'(N)是同一个东西。然后同样的，我们也可以在o'(i)和o'(i-1)之间建立递归式，o'(i) = o'(i-1) * 修正因子，再加上第i项的新贡献。这个修正因子是d'(i-1)乘e^(m(i-1) - m(i))，再除以d'(i)。你可以把它拆成两部分看：就是分子上那个指数，和刚才一样，是把分子里的旧的基准换成新的基准；而这个部分，就是把老分母换成新的分母。这两项乘在一起，就变成了这个系数了。</span></p>
+            <p class="t-para" data-t="673"><button class="time t-seek" aria-label="从 11:13 开始播放">11:13</button><span>根据这个递归式，我们可以写出右边的代码，比左边多了一行d_old，也就是更新之前的旧分母，剩下的就是按照递归式写了：算出新的m和新的d，然后我们组装出修正因子rescale，然后o = o * rescale，再加上e^(x - m)，m就是当前的最大值，再除以d，d就是当前的分母之和，再乘以v。你看我们从HBM里面读出来qkv向量，中间计算的x、m、d、o全部可以在SRAM中进行，直到所有的kv扫描完毕，中间不需要读取或者写入任何的中间结果，直到得到了输出o向量，然后写回HBM即可。这样我们就得到了FlashAttention算法。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">Tiling：将QKV分成一段段的小矩阵批量处理</h3>
+            <p class="t-para" data-t="716"><button class="time t-seek" aria-label="从 11:56 开始播放">11:56</button><span>前面为了讲解更容易理解，我们一直是只读一个q向量和kv向量，然后一次只算一个点积，最后得到一个输出向量。真实的GPU不会这么干，因为SRAM和Tensor Core都完全没有饱和。现实中，FlashAttention计算会把QKV分成一段一段多个向量，叫做一个tiling分块，一起送进GPU里。你可以理解成之前我们的目标是每次算出来一个输出向量o，现在每次都可以算一批输出向量，也就是O矩阵。因为不同行的q向量是完全独立的，所以完全可以并行计算所有的输出。</span></p>
+            <p class="t-para" data-t="754"><button class="time t-seek" aria-label="从 12:34 开始播放">12:34</button><span>具体代码改变也很简单，之前的m最大值和d分母之和都是一个标量版，现在变成了向量版，m表示多行的最大值，然后d也是多行的分母之和，输出结果o之前是个向量，现在是多行的结果向量，也就是一个矩阵了。然后后面的代码就和前面的代码原理上完全一致，基本上行行对应，只是把一个向量的版本变成tile_size多个向量的并行版本了，原理上没有任何的不一样。理解了上一张ppt的代码，那理解这个几乎没有任何的思维门槛。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">总结：省的不是乘法，是搬运</h3>
+            <p class="t-para" data-t="789"><button class="time t-seek" aria-label="从 13:09 开始播放">13:09</button><span>总结一下FlashAttention，整个算法其实就三个关键技术。第一个就是算子融合，把算分数、做softmax、乘V这三个来回压成一个来回，中间结果不写HBM。第二个就是在线softmax，用一个修正因子，让分母和输出都能边扫边算，不用等整行扫完了，这一步是让算子融合能够成立的前提。第三个就是tiling分块，把“一次读一个向量”换成“一次搬一个矩阵”，让SRAM的空间和Tensor Core的核心算力都被真正地吃满。</span></p>
+            <p class="t-para" data-t="820"><button class="time t-seek" aria-label="从 13:40 开始播放">13:40</button><span>回到开头那个问题。FlashAttention的计算并没有变少，这个n×n的这张表里面每一个分数还是要老老实实算出来，它省的全是数据在HBM和SRAM之间的额外搬运。现代GPU上的优化，很多时候不是让它少算，而是让它少等。</span></p>
+          </section>
+          <p class="t-note">根据视频字幕整理</p>
         </div>
       </div></div>
       <div class="info">

@@ -51,15 +51,15 @@
       "@type": "Clip",
       "name": "多头注意力：从多个角度同时找到最相关的token信息",
       "startOffset": 91,
-      "endOffset": 186,
+      "endOffset": 185,
       "url": "https://zhangchitc.com/codex/kv-cache-memory/?t=91"
     },
     {
       "@type": "Clip",
       "name": "多层 Decoder：一层层逐步提炼抽象token信息",
-      "startOffset": 186,
+      "startOffset": 185,
       "endOffset": 313,
-      "url": "https://zhangchitc.com/codex/kv-cache-memory/?t=186"
+      "url": "https://zhangchitc.com/codex/kv-cache-memory/?t=185"
     },
     {
       "@type": "Clip",
@@ -116,8 +116,11 @@
         </div>
       </div>
       <div class="rail-wrap"><div class="rail">
-        <h2 class="rail-head">章节</h2>
-        <div class="rail-list">
+        <div class="rail-head rail-tabs" role="tablist">
+          <button class="rail-tab" role="tab" id="tab-chapters" aria-controls="rail-chapters" aria-selected="true">章节</button>
+          <button class="rail-tab" role="tab" id="tab-transcript" aria-controls="rail-transcript" aria-selected="false">文字稿</button>
+        </div>
+        <div class="rail-list" id="rail-chapters" role="tabpanel" aria-labelledby="tab-chapters">
           <button class="chapter">
             <span class="time">0:00</span>
             <span class="name">开场</span>
@@ -134,7 +137,7 @@
             <span class="bar"><i></i></span>
           </button>
           <button class="chapter">
-            <span class="time">3:06</span>
+            <span class="time">3:05</span>
             <span class="name">多层 Decoder：一层层逐步提炼抽象token信息</span>
             <span class="bar"><i></i></span>
           </button>
@@ -148,6 +151,44 @@
             <span class="name">总结：这条公式，有个现成的计算器</span>
             <span class="bar"><i></i></span>
           </button>
+        </div>
+        <div class="rail-list rail-transcript" id="rail-transcript" role="tabpanel" aria-labelledby="tab-transcript" hidden>
+          <section>
+            <h3 class="t-chapter">开场</h3>
+            <p class="t-para" data-t="0"><button class="time t-seek" aria-label="从 0:00 开始播放">0:00</button><span>我们在之前的视频里介绍过，prompt cache里保存的是提示词上下文对应的KV Cache，于是有同学好奇地问了，那真实的KV Cache会占用多少的物理显存呢？现在存储芯片这么贵，怎么才能在有限的显存里面容纳更多的上下文？这期视频我们就来了解一下KV Cache在真实的服务器上大小是如何计算的。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">朴素注意力：从上下文中找到当前最相关的token内容</h3>
+            <p class="t-para" data-t="21"><button class="time t-seek" aria-label="从 0:21 开始播放">0:21</button><span>我们首先复习一下KV Cache的用途。首先Transformer推理的核心是注意力机制，这个机制允许在生成下一个token的时候，能在上下文里去寻找和当前最相关的token信息。然后注意力的计算公式是把上下文的token embedding向量投影成QKV三个矩阵，然后将Q乘以K的转置，得到一张分数表；然后再把这张表去计算Softmax，之后再乘以V，得到输出Output矩阵。在Decode阶段生成下一个token的时候，模型要拿一个新的Q向量，去回头乘所有旧的K，然后再加权所有旧的V。然后Q每一步都是新的，用完就扔掉了，但是K和V在未来生成每一个token计算时都要用到，所以需要一直保存。</span></p>
+            <p class="t-para" data-t="65"><button class="time t-seek" aria-label="从 1:05 开始播放">1:05</button><span>我们假设提示词的长度是n个token，然后每个token的向量是d维，那么在矩阵计算中这个K矩阵和V矩阵它的大小都是n乘以d。所以KV Cache占用的物理显存大小就是2 * n * d * bytes per element，即每个矩阵元素占用的字节数。以最常见的FP16浮点数为例子的话，那么每个矩阵里元素就占用2个字节，那么这个bytes per element就是2。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">多头注意力：从多个角度同时找到最相关的token信息</h3>
+            <p class="t-para" data-t="91"><button class="time t-seek" aria-label="从 1:31 开始播放">1:31</button><span>但是只用这一套Q、K、V会有一个局限：就是模型每次只能从一个角度去衡量token之间的相关性。而语言之间的关系是多种多样的：比如说一个“它”指代的是前面哪个词，然后一个动作是谁主动谁被动，一个多义词比如说苹果到底是公司还是水果。如果只依赖单独的一套注意力，那么很难同时抓住这么多种关系，得到的可能就是所有这些信息的一个平均，结果就是哪个关系都没有理解得特别准。</span></p>
+            <p class="t-para" data-t="118"><button class="time t-seek" aria-label="从 1:58 开始播放">1:58</button><span>多头注意力就是为了解决这个问题。它不再是只算一套，而是把注意力分成了多个头，每个头都有自己独立的Q、K、V矩阵，它们会从不同的角度并行地去看同一段输入。它的计算过程是这样的：首先每个头会把token分别投影成自己的那份Q、K、V矩阵，然后各自计算Attention得到输出。比如说这个例子里我们就会得到4个输出矩阵，它们分别都是n * d。但是我们最终只需要一个输出矩阵对吧，所以这里的处理就是把这四个矩阵按照水平的方式拼接起来，得到一个大的n * 4d的矩阵，你可以理解成带4种角度相关性的完整结果，然后我们再乘一个4d * d的投影矩阵，将这个中间的矩阵转化成最终的多头注意力的结果Output。</span></p>
+            <p class="t-para" data-t="167"><button class="time t-seek" aria-label="从 2:47 开始播放">2:47</button><span>加入了多头注意力以后，我们发现每个头的K和V都是独立计算的，所有头的KV矩阵都要保存。所以KV Cache占用的物理显存大小就是2 * n * d * bytes per element再乘上h，这个h就是注意力的头数。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">多层 Decoder：一层层逐步提炼抽象token信息</h3>
+            <p class="t-para" data-t="185"><button class="time t-seek" aria-label="从 3:05 开始播放">3:05</button><span>不过，我们上面讲的这一整套多头注意力，其实还只是一层Decoder解码器内部发生的事情。真实的Transformer，会把很多层这样的Decoder叠到一起。</span></p>
+            <p class="t-para" data-t="195"><button class="time t-seek" aria-label="从 3:15 开始播放">3:15</button><span>那么为什么要叠这么多层呢？因为一层注意力，每个token它只来得及和上下文做一次信息融合，能提炼出的东西很有限，而语言的理解是要一层一层抽象的。这有点像图像识别里的卷积神经网络：最底下的层只看得到一个像素，然后往上一层，像素被拼接成边缘、纹理这样的细节，然后再往上，细节又拼成了眼睛、耳朵这样的部位，直到最顶上几层，才认出整张图里是什么动物。所以Transformer会把很多个结构相同的Decoder堆叠起来，让模型一层一层地，把token的表示逐步提炼成更抽象、更完整的信息。</span></p>
+            <p class="t-para" data-t="231"><button class="time t-seek" aria-label="从 3:51 开始播放">3:51</button><span>那这些层又是怎么串起来的呢？每一层的内部都是相同的结构：先过一遍我们刚才说的多头注意力，然后再过一个Feed Forward前馈网络，而这两个子模块的后面，都跟着一个Add &amp; Norm残差连接和归一化，这两步主要是帮几十层的神经网络能够稳定地训练和最终收敛，它们本身不参与注意力、也不产生新的K和V，所以并不影响KV Cache。计算的时候，输入token的embedding向量从第一层进去，这一层算完的输出，会作为下一层的输入继续进行迭代计算；就这样一层接一层，一直迭代到最后最顶上，模型才根据最后一层的输出，去预测下一个token。</span></p>
+            <p class="t-para" data-t="272"><button class="time t-seek" aria-label="从 4:32 开始播放">4:32</button><span>因为每一层都有自己独立的h套KV Cache，于是我们要在原来的基础上再乘一个层数，所以KV Cache占用的物理显存大小，就变成了2 * n * d * h * bytes per element，再乘上L，这里的L就是Decoder的层数。</span></p>
+            <p class="t-para" data-t="288"><button class="time t-seek" aria-label="从 4:48 开始播放">4:48</button><span>看到这么多乘号，有人会问每一层的K、V都有保留的必要吗？答案是要的，因为每个token的生成都要顺着这个网络从第一层Decoder开始计算Attention，如果哪一层的KV没有保存的话，那么这一层的Attention计算复杂度就会从O(n)直接变成O(n^2)，那么其他层再快也没用，整个推理Decode部分就会被拖慢了，所以没有办法，每一层的KV都要保留下来。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">MQA/GQA：让多个注意力头共享 K、V</h3>
+            <p class="t-para" data-t="313"><button class="time t-seek" aria-label="从 5:13 开始播放">5:13</button><span>多头注意力的表达能力最强，因为每个头都能从自己的角度抓取和理解信息；但是坏处也很明显，因为头数一大，每个头都存一份自己的KV Cache，对于显存的压力非常大。于是工程师们想出了各种办法来改进。</span></p>
+            <p class="t-para" data-t="327"><button class="time t-seek" aria-label="从 5:27 开始播放">5:27</button><span>最激进的一种办法叫做Multi-Query Attention，多查询注意力MQA。它的思路是：每个注意力头的Q矩阵保持不变，让模型还是能从多个角度看；但是K和V，所有头共用同一套。这样一来，要存的K、V矩阵就直接少了h倍。显存确实节省了，可是代价也很直接：因为所有注意力都是基于同一份K、V，多头的优势又被打了折扣，模型输出的质量会明显下降。</span></p>
+            <p class="t-para" data-t="355"><button class="time t-seek" aria-label="从 5:55 开始播放">5:55</button><span>于是就有了折中的Grouped-Query Attention，分组查询注意力GQA，也是现在绝大多数新模型的选择。它不像MHA每个头的KV都不同，也不像MQA每个头都相同，而是把注意力分组，同一组共用一套K、V。比如说这里的8个头，它们会两两一组，一共就只有4组不同的KV矩阵。我们就发现，其实多头注意力和多查询注意力都只是GQA的一种特殊形式，多查询注意力就是分组数只有1，而多头注意力其实就是分组数等于注意力头数。GQA的好处就是能综合这前两种注意力的优点，在信息表达的能力和显存占用之间达到一个不错的平衡。</span></p>
+            <p class="t-para" data-t="398"><button class="time t-seek" aria-label="从 6:38 开始播放">6:38</button><span>于是我们得到了KV Cache占用的最终公式，就是2 * n * d * h_kv * L * bytes per element，这里的h_kv就是KV矩阵的头数。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">总结：这条公式，有个现成的计算器</h3>
+            <p class="t-para" data-t="411"><button class="time t-seek" aria-label="从 6:51 开始播放">6:51</button><span>OK，我们可以来实际验证一下，LMCache这个开源项目它的主页上提供了一个小功能，来计算一个开源模型的KV Cache的占用，我们可以来玩一下。比如它默认给出的是Qwen3-8B这个模型，然后我们选择数据的精度是BF16，然后上下文我们可以设成比如说十万个token吧，然后点击计算，可以看到服务器它推理一个这样的请求需要用到的KV Cache大小是13.73GB显存。</span></p>
+            <p class="t-para" data-t="437"><button class="time t-seek" aria-label="从 7:17 开始播放">7:17</button><span>这个模型的参数是一共有36层，然后注意力头数是32，但是KV头数只有8，然后Head Dimension是128，也就是每个token的维数是128。然后BF16每个元素是占用两个字节，所以KV Cache里的元素总数是2乘以层数36，再乘以token总数100000，再乘以KV头数8，再乘以这个token维数128，等于7.3 Billion，然后每个元素占用两个字节，所以总的KV Cache大小就是13.7GB。</span></p>
+          </section>
+          <p class="t-note">根据视频字幕整理</p>
         </div>
       </div></div>
       <div class="info">

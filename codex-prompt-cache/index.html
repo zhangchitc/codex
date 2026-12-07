@@ -51,36 +51,36 @@
       "@type": "Clip",
       "name": "追加 trace：缓存命中按 512 个 token 增长",
       "startOffset": 72,
-      "endOffset": 138,
+      "endOffset": 137,
       "url": "https://zhangchitc.com/codex/codex-prompt-cache/?t=72"
     },
     {
       "@type": "Clip",
       "name": "Codex里Prompt cache的前缀结构",
-      "startOffset": 138,
-      "endOffset": 245,
-      "url": "https://zhangchitc.com/codex/codex-prompt-cache/?t=138"
+      "startOffset": 137,
+      "endOffset": 244,
+      "url": "https://zhangchitc.com/codex/codex-prompt-cache/?t=137"
     },
     {
       "@type": "Clip",
       "name": "Automatic Prefix Caching：把提示词切成一个个Block",
-      "startOffset": 245,
-      "endOffset": 343,
-      "url": "https://zhangchitc.com/codex/codex-prompt-cache/?t=245"
+      "startOffset": 244,
+      "endOffset": 342,
+      "url": "https://zhangchitc.com/codex/codex-prompt-cache/?t=244"
     },
     {
       "@type": "Clip",
       "name": "缓存是一张键值表：key = hash，value = KV Cache",
-      "startOffset": 343,
-      "endOffset": 395,
-      "url": "https://zhangchitc.com/codex/codex-prompt-cache/?t=343"
+      "startOffset": 342,
+      "endOffset": 394,
+      "url": "https://zhangchitc.com/codex/codex-prompt-cache/?t=342"
     },
     {
       "@type": "Clip",
       "name": "读取缓存：相同前缀的 Block 直接复用 KV Cache",
-      "startOffset": 395,
+      "startOffset": 394,
       "endOffset": 491,
-      "url": "https://zhangchitc.com/codex/codex-prompt-cache/?t=395"
+      "url": "https://zhangchitc.com/codex/codex-prompt-cache/?t=394"
     }
   ]
 }
@@ -123,8 +123,11 @@
         </div>
       </div>
       <div class="rail-wrap"><div class="rail">
-        <h2 class="rail-head">章节</h2>
-        <div class="rail-list">
+        <div class="rail-head rail-tabs" role="tablist">
+          <button class="rail-tab" role="tab" id="tab-chapters" aria-controls="rail-chapters" aria-selected="true">章节</button>
+          <button class="rail-tab" role="tab" id="tab-transcript" aria-controls="rail-transcript" aria-selected="false">文字稿</button>
+        </div>
+        <div class="rail-list" id="rail-chapters" role="tabpanel" aria-labelledby="tab-chapters">
           <button class="chapter">
             <span class="time">0:00</span>
             <span class="name">开场</span>
@@ -141,25 +144,65 @@
             <span class="bar"><i></i></span>
           </button>
           <button class="chapter">
-            <span class="time">2:18</span>
+            <span class="time">2:17</span>
             <span class="name">Codex里Prompt cache的前缀结构</span>
             <span class="bar"><i></i></span>
           </button>
           <button class="chapter">
-            <span class="time">4:05</span>
+            <span class="time">4:04</span>
             <span class="name">Automatic Prefix Caching：把提示词切成一个个Block</span>
             <span class="bar"><i></i></span>
           </button>
           <button class="chapter">
-            <span class="time">5:43</span>
+            <span class="time">5:42</span>
             <span class="name">缓存是一张键值表：key = hash，value = KV Cache</span>
             <span class="bar"><i></i></span>
           </button>
           <button class="chapter">
-            <span class="time">6:35</span>
+            <span class="time">6:34</span>
             <span class="name">读取缓存：相同前缀的 Block 直接复用 KV Cache</span>
             <span class="bar"><i></i></span>
           </button>
+        </div>
+        <div class="rail-list rail-transcript" id="rail-transcript" role="tabpanel" aria-labelledby="tab-transcript" hidden>
+          <section>
+            <h3 class="t-chapter">开场</h3>
+            <p class="t-para" data-t="0"><button class="time t-seek" aria-label="从 0:00 开始播放">0:00</button><span>在Claude Code系列视频里，我们用了将近4期来介绍它的提示词缓存，从前缀缓存的结构，到cache_control标签的机制，再到KV Cache的原理。一个缓存能拆出这么多东西，可见地位多么重要。Claude Code团队的网红工程师Thariq甚至专门写过一篇文章，标题就叫“Prompt cache is everything”。只有缓存优化到位，我们才能用尽量少的token来完成目标。从这期开始，我们就来看看Codex里的缓存是怎么工作的。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">Trace 证据：三轮 cached_tokens 怎么变</h3>
+            <p class="t-para" data-t="28"><button class="time t-seek" aria-label="从 0:28 开始播放">0:28</button><span>我在Codex里连续发了三句话：Hello、fine、thank you。我们来看一看它的抓包结果。在第一轮请求里，这里input_tokens是22852，意思是Codex命令行发给服务器的提示词长度有这么多。然后cached_tokens是4480，意思是缓存命中只有4480个。然后第二轮请求里，input_tokens变成了22878，然后cached_tokens暴涨到了22400。然后第三轮，input_tokens是22901，然后cached_tokens还是22400。注意这里，就是input从之前的22878微微涨到了22901，但是缓存命中却没有跟着连续增长，一直卡在了这个22400。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">追加 trace：缓存命中按 512 个 token 增长</h3>
+            <p class="t-para" data-t="72"><button class="time t-seek" aria-label="从 1:12 开始播放">1:12</button><span>于是我又测试一下另外一种场景，每一轮我都给Codex发了一段长度300多字的英文小作文，我们来看看缓存命中会变成什么样子。</span></p>
+            <p class="t-para" data-t="79"><button class="time t-seek" aria-label="从 1:19 开始播放">1:19</button><span>我们看到第一条请求，它的cached_tokens是22400，跟之前的场景是一样的，然后后面它进入稳定的命中以后，数字就变成了22912、23424，还有23936。你发现里面的规律没有？你看22912减去22400，它的差值是不是512对吧，然后23424减去22912，依旧是增加了512；然后继续，这个23424到23936，还是增加512。</span></p>
+            <p class="t-para" data-t="116"><button class="time t-seek" aria-label="从 1:56 开始播放">1:56</button><span>所以看到，前缀缓存不是按每一个新增的token连续命中的，而是以512这样的固定单位增长的。只有可复用的前缀增长到下一个单位长度以后，它这个cached_tokens才会继续往上跳。所以上一个场景里缓存命中一直停留在22400，原因就是上下文对话增长太小了，还没有把可命中的这个前缀推过下一个固定单位。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">Codex里Prompt cache的前缀结构</h3>
+            <p class="t-para" data-t="137"><button class="time t-seek" aria-label="从 2:17 开始播放">2:17</button><span>我们先来看看Codex发给服务器的数据是如何被组装成提示词的。上期视频里我们已经总结过，Codex请求里主要包含了三块，一是instructions系统提示词，二是这个tools工具定义，三是input数组，里面又分成了两块，一个是developer这个注入提示词，二是这个user项目上下文和会话的内容。</span></p>
+            <p class="t-para" data-t="159"><button class="time t-seek" aria-label="从 2:39 开始播放">2:39</button><span>关于Codex提示词缓存的前缀结构，OpenAI的官方文档说得不清不楚的，远不如Claude Code文档写得清晰。我唯一找到的关于前缀缓存的信息有两个，第一个就是OpenAI官方的这一篇叫做“Unrolling the Codex agent loop”的工程博客，里面这一张图清晰地画出了Codex提示词的前缀结构。然后第二个是开发者文档里这篇叫做“Prompt Caching 201”的教程，下面这一段里面说了：在Codex的CLI里面，system instructions、tool definitions、sandbox configuration，然后environment context会在请求之间保持相同并且顺序稳定，用来保留长而稳定的prompt prefix。</span></p>
+            <p class="t-para" data-t="198"><button class="time t-seek" aria-label="从 3:18 开始播放">3:18</button><span>所以综合上面OpenAI官方网站得到的零碎信息，我总结的Codex的缓存的前缀结构：第一段是instructions系统提示词，第二段是tools的工具定义，第三段进入了input数组这个role=&quot;developer&quot;的系统提示词，比如说&lt;permission_instructions&gt;的审批与权限，然后第四段是input里面role=&quot;user&quot;的注入上下文，比如说这个AGENTS.md，还有environment_context，第五段才是用户的对话。其实和Claude Code是非常相似的，Claude Code顺序是先是tools数组，然后是system系统提示词，然后是user这个数组用户对话，所以Codex仅仅只是把前面的两项调了个顺序。我个人其实觉得Codex顺序是更合理的，因为感觉系统提示词应该比工具的定义更稳定，更应该排在前面才对。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">Automatic Prefix Caching：把提示词切成一个个Block</h3>
+            <p class="t-para" data-t="244"><button class="time t-seek" aria-label="从 4:04 开始播放">4:04</button><span>前缀我们理清楚了，但是缓存到底是怎么存下这条前缀的呢？同样OpenAI并没有太多关于缓存机制的文档可以参考，我这里引用的是vLLM的官方文档，OpenAI的缓存机制和vLLM这段叫做Automatic Prefix Caching的机制非常相似。</span></p>
+            <p class="t-para" data-t="260"><button class="time t-seek" aria-label="从 4:20 开始播放">4:20</button><span>它先是把提示词切成了一个一个固定大小的block，假设这个block_size是4，然后提示词是“里面个个都是人才，说话又好听，我超喜欢”。所以按照4个token一个block的话，正好切成3块。Block 0是“里面/个个/都是/人才”这4个token，然后Block 1是逗号加上“说话/又/好听”，然后Block 2是逗号加上“我/超/喜欢”这4个token。</span></p>
+            <p class="t-para" data-t="287"><button class="time t-seek" aria-label="从 4:47 开始播放">4:47</button><span>为了高效地判断前缀是否相同，每个block都要算一个哈希值，它不只是只哈希自己这块的tokens，而是把上一块的block的哈希值，跟自己这块的tokens拼在一起再哈希一次。写成一个式子就是，第n个block的哈希，是第n-1个block的哈希值，拼上第n个block的tokens，然后再哈希一次。最前面的这个Block 0，它前面没有block了，所以就拿一个空的哈希值当起点。</span></p>
+            <p class="t-para" data-t="321"><button class="time t-seek" aria-label="从 5:21 开始播放">5:21</button><span>这样递归链式地算哈希值，就带来一个关键的性质。就是两个请求，只要某一个block的哈希对上了，就说明从开头一直到这个block，中间每一个token都完全一样，也就是前缀完全相同。所以缓存只要比一个哈希，就能确定哪一段前缀能完全复用。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">缓存是一张键值表：key = hash，value = KV Cache</h3>
+            <p class="t-para" data-t="342"><button class="time t-seek" aria-label="从 5:42 开始播放">5:42</button><span>那这份缓存具体存成什么样子呢？我们在介绍Claude Code缓存的那期视频里介绍过，提示词缓存里存的具体内容其实是token的KV Cache。而在Automatic Prefix Caching里面，这个cache其实就是一张哈希表，每个block对应一条数据。key键值就是这个block刚才算出的那个哈希值，然后它的value就是这个block里所有token算出来的KV Cache。比如说上一张图里的这个提示词对不对，然后当大模型把它们完成推理之后，那么这些token它对应的KV矩阵也就算出来了对吧，所以它们不会被丢弃，而是被分段放进这张哈希表里。3个block就对应了3条数据：Block 0一条，它的内容就是“里面个个都是人才”这4个token对应的KV矩阵，然后Block 1和Block 2也是一样的，分别都是这4个token对应的KV矩阵。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">读取缓存：相同前缀的 Block 直接复用 KV Cache</h3>
+            <p class="t-para" data-t="394"><button class="time t-seek" aria-label="从 6:34 开始播放">6:34</button><span>那新请求来了，缓存到底是怎么读的呢？假设新请求的提示词是“里面个个都是人才，说话又好听，我不想走”。只有最后一个block的提示词变了。</span></p>
+            <p class="t-para" data-t="405"><button class="time t-seek" aria-label="从 6:45 开始播放">6:45</button><span>那么推理服务器同样会对新请求的每个block计算哈希值，然后算完以后一块一块去查表。先看Block 0，token是完全一样的，于是哈希算出来跟缓存里这条对得上，于是命中了，所以它会取出哈希表里这4个token对应的KV矩阵放进GPU显存里面。然后我们再来看Block 1，它的哈希值是拿Block 0的哈希值，然后再加上自己的这些tokens算出来的。Block 0的哈希值没有变，然后这个tokens也保持一样，于是这个哈希还是对得上，也同样是命中了，所以“说话又好听”这几个token的KV也不需要算，直接加载进显存里面了。直到Block 2，token从“我超喜欢”变成了“我不想走”，哈希值立刻不一样了，所以查不到，这里未命中。那么Prefill阶段就只有第三个block要重新计算，前面两个block从哈希表里读出来直接复用，也就是说这8个token会被算作cache命中。</span></p>
+            <p class="t-para" data-t="466"><button class="time t-seek" aria-label="从 7:46 开始播放">7:46</button><span>讲到这里，我们就能回过头解释开头那个现象了：为什么在抓包的这个结果里面cached_tokens总是以512为单位往上跳。关键在于在Automatic Prefix Caching这个机制下，缓存命中是一整块一整块算的。一个block要么hash能对上，整块命中；要么对不上，整块重算，没有命中半块这回事。所以可复用的前缀每往前多跨过一个block，那么缓存的token就多512个。</span></p>
+          </section>
+          <p class="t-note">根据视频字幕整理</p>
         </div>
       </div></div>
       <div class="info">

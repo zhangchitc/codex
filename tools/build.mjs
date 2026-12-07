@@ -1,5 +1,6 @@
 // 从 assets/episodes.js 生成静态页面，改完 episodes.js 跑一次：node tools/build.mjs
-// - <slug>/index.html：每期的视频页，带独立的 title、描述、canonical、分享卡片和 VideoObject 结构化数据
+// - <slug>/index.html：每期的视频页，带独立的 title、描述、canonical、分享卡片和 VideoObject 结构化数据，
+//   有 <期目录>/transcript.md 的还带文字稿
 // - index.html 里 build:header 和 build:episodes 标记之间的顶栏、期数列表
 // - sitemap.xml
 // 页面内容都是静态 HTML，搜索引擎和分享卡片不用执行 JS 就能读到；播放器交互在 assets/watch.js。
@@ -77,6 +78,35 @@ function videoJsonLd(ep) {
   return JSON.stringify(data, null, 2).replace(/</g, '\\u003c');
 }
 
+// 文字稿：每段以 [分:秒] 开头（tools/transcript.py 出草稿，人工通读后保存）
+function transcript(ep) {
+  const file = path.join(root, path.dirname(ep.slides), 'transcript.md');
+  if (!fs.existsSync(file)) return [];
+  return fs.readFileSync(file, 'utf8').replace(/<!--[\s\S]*?-->/g, '').split(/\n\s*\n/)
+    .map(p => p.trim()).filter(Boolean).map(p => {
+      const m = p.match(/^\[(\d+):(\d{2})\]\s*([\s\S]*)$/);
+      if (!m) throw new Error(`${file}：段落要以 [分:秒] 开头：${p.slice(0, 20)}`);
+      return { t: +m[1] * 60 + +m[2], text: m[3].replace(/\s*\n\s*/g, '') };
+    });
+}
+
+// 章节栏里的「文字稿」：按章节分组，章节名做小标题，每段前面的时间点了从那一段开始播。
+// 每章包一层 section，标题只在本章范围内吸顶，长标题就不会被下一章的标题半盖住
+function transcriptPanel(ep, chapters, paras, hidden) {
+  const groups = chapters.length
+    ? chapters.map((c, k) => ({ c, ps: paras.filter(p => p.t >= c.t && (!chapters[k + 1] || p.t < chapters[k + 1].t)) }))
+    : [{ c: null, ps: paras }];
+  groups.filter(g => g.c && !g.ps.length).forEach(g => console.warn(`${ep.id} 章节「${g.c.title}」没有分到文字稿段落，检查章节时间和段落时间`));
+  return `
+        <div class="rail-list rail-transcript" id="rail-transcript" role="tabpanel" aria-labelledby="tab-transcript"${hidden ? ' hidden' : ''}>${groups.filter(g => g.ps.length).map(g => `
+          <section>${g.c ? `
+            <h3 class="t-chapter">${esc(g.c.title)}</h3>` : ''}${g.ps.map(p => `
+            <p class="t-para" data-t="${p.t}"><button class="time t-seek" aria-label="从 ${mmss(p.t)} 开始播放">${mmss(p.t)}</button><span>${esc(p.text)}</span></p>`).join('')}
+          </section>`).join('')}
+          <p class="t-note">根据视频字幕整理</p>
+        </div>`;
+}
+
 function episodePage(ep, i) {
   const prev = list[i - 1], next = list[i + 1];
   const chapters = ep.chapters || [];
@@ -98,16 +128,23 @@ function episodePage(ep, i) {
               <div class="tags">${esc(e.tags)}</div>
             </div>
           </article>`).join('');
-  const rail = chapters.length ? `
-      <div class="rail-wrap"><div class="rail">
-        <h2 class="rail-head">章节</h2>
-        <div class="rail-list">${chapters.map(c => `
+  // 右栏：有章节、有文字稿就各占一个标签，只有一样就直接显示
+  const paras = transcript(ep);
+  const tabs = paras.length && chapters.length;
+  const rail = chapters.length || paras.length ? `
+      <div class="rail-wrap"><div class="rail">${tabs ? `
+        <div class="rail-head rail-tabs" role="tablist">
+          <button class="rail-tab" role="tab" id="tab-chapters" aria-controls="rail-chapters" aria-selected="true">章节</button>
+          <button class="rail-tab" role="tab" id="tab-transcript" aria-controls="rail-transcript" aria-selected="false">文字稿</button>
+        </div>` : `
+        <h2 class="rail-head">${chapters.length ? '章节' : '文字稿'}</h2>`}${chapters.length ? `
+        <div class="rail-list" id="rail-chapters"${tabs ? ' role="tabpanel" aria-labelledby="tab-chapters"' : ''}>${chapters.map(c => `
           <button class="chapter">
             <span class="time">${mmss(c.t)}</span>
             <span class="name">${esc(c.title)}</span>
             <span class="bar"><i></i></span>
           </button>`).join('')}
-        </div>
+        </div>` : ''}${paras.length ? transcriptPanel(ep, chapters, paras, tabs) : ''}
       </div></div>` : '';
   const screen = ep.youtube ? `
             <div id="player"></div>
@@ -157,7 +194,7 @@ ${FAVICON}
 ${ep.youtube ? `<script type="application/ld+json">\n${videoJsonLd(ep)}\n</script>\n` : ''}</head>
 <body data-ep="${esc(ep.id)}">${siteHeader('../')}
   <main class="page">
-  <div class="container${chapters.length ? '' : ' solo'}" style="--ar: ${ar}">
+  <div class="container${rail ? '' : ' solo'}" style="--ar: ${ar}">
     <div class="stage">
       <div class="player-area">
         <div class="player">

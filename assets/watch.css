@@ -185,7 +185,7 @@ a { color: inherit; }
   overflow: hidden;
 }
 .chapter:hover { background: var(--surface-hover); }
-.chapter .time {
+.chapter .time, .t-para .time {
   padding-top: 1px;
   color: var(--faint);
   font: 650 12px/1.5 "SF Mono", Menlo, monospace;
@@ -205,6 +205,64 @@ a { color: inherit; }
 .chapter.active { background: var(--surface-active); }
 .chapter.active .time { color: var(--red); }
 .chapter.active .bar { display: block; }
+
+/* 章节栏顶部的「章节 / 文字稿」切换 */
+.rail-head.rail-tabs { justify-content: flex-start; gap: 20px; padding: 0 16px; }
+.rail-tab {
+  position: relative;
+  padding: 14px 0 10px;
+  border: 0;
+  background: none;
+  color: var(--faint);
+  font: inherit;
+  cursor: pointer;
+}
+.rail-tab:hover { color: var(--text); }
+.rail-tab[aria-selected="true"] { color: var(--text); }
+.rail-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--text);
+}
+
+/* 文字稿：和章节一样左边一列时间，章节名做吸顶小标题，正在播的那段高亮 */
+.rail-transcript { padding-top: 0; }
+.t-chapter {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 12px 10px 6px;
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.45;
+}
+.t-para {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.75;
+}
+.t-seek {
+  align-self: start;
+  padding: 3px 0 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.t-seek:hover { color: var(--red); }
+.t-para.active { background: var(--surface-active); }
+.t-para.active .time { color: var(--red); }
+.t-note { padding: 10px 10px 4px; color: var(--faint); font-size: 12px; }
 
 .info {
   display: flex;

@@ -37,15 +37,15 @@
       "@type": "Clip",
       "name": "开场",
       "startOffset": 0,
-      "endOffset": 30,
+      "endOffset": 29,
       "url": "https://zhangchitc.com/codex/rope/?t=0"
     },
     {
       "@type": "Clip",
       "name": "绝对位置和相对位置",
-      "startOffset": 30,
+      "startOffset": 29,
       "endOffset": 73,
-      "url": "https://zhangchitc.com/codex/rope/?t=30"
+      "url": "https://zhangchitc.com/codex/rope/?t=29"
     },
     {
       "@type": "Clip",
@@ -123,15 +123,18 @@
         </div>
       </div>
       <div class="rail-wrap"><div class="rail">
-        <h2 class="rail-head">章节</h2>
-        <div class="rail-list">
+        <div class="rail-head rail-tabs" role="tablist">
+          <button class="rail-tab" role="tab" id="tab-chapters" aria-controls="rail-chapters" aria-selected="true">章节</button>
+          <button class="rail-tab" role="tab" id="tab-transcript" aria-controls="rail-transcript" aria-selected="false">文字稿</button>
+        </div>
+        <div class="rail-list" id="rail-chapters" role="tabpanel" aria-labelledby="tab-chapters">
           <button class="chapter">
             <span class="time">0:00</span>
             <span class="name">开场</span>
             <span class="bar"><i></i></span>
           </button>
           <button class="chapter">
-            <span class="time">0:30</span>
+            <span class="time">0:29</span>
             <span class="name">绝对位置和相对位置</span>
             <span class="bar"><i></i></span>
           </button>
@@ -160,6 +163,44 @@
             <span class="name">正弦位置编码和旋转位置编码</span>
             <span class="bar"><i></i></span>
           </button>
+        </div>
+        <div class="rail-list rail-transcript" id="rail-transcript" role="tabpanel" aria-labelledby="tab-transcript" hidden>
+          <section>
+            <h3 class="t-chapter">开场</h3>
+            <p class="t-para" data-t="0"><button class="time t-seek" aria-label="从 0:00 开始播放">0:00</button><span>上期视频里我们介绍了为什么Transformer需要位置编码，以及正弦位置编码是怎么巧妙地用类似钟表上秒针、时针、分针的指针朝向确定时间的思路，来编码当前token的位置的。但是今天最前沿的大模型DeepSeek-V3、GLM-4.5、Qwen 3使用的都是叫做RoPE旋转位置编码。那么为什么最新的大模型都不再使用正弦位置编码了，它有什么样的问题？以及RoPE是怎么优雅地解决了这些问题的？这期视频我们就来详解一下旋转位置编码的原理。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">绝对位置和相对位置</h3>
+            <p class="t-para" data-t="29"><button class="time t-seek" aria-label="从 0:29 开始播放">0:29</button><span>我们首先应该明确一个直觉，就是注意力分数应该是什么样子的。比如我们还是用之前的例子，「张三打李四，谁疼」，那么在计算第四个token「疼」和它之前的第一个token「打」之间的分数的时候，无论是上面这个最简单的句子，还是下面这个经过了非常长的铺垫之后才出现了这段话，我们希望两个token之间的分数应该是一样的，因为它们之间的相对位置没变，一直都是3对不对，所以「打」这个token对于「疼」这个token的结果的贡献应该是一样的，不应该随着它们在整句话里的位置增加了1000多而改变。也就是说，我们希望注意力分数应该是两个token的语义embedding，再加上它们之间相对位置的函数，而和它们的绝对位置应该是无关的。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">相对位置的指针变换</h3>
+            <p class="t-para" data-t="73"><button class="time t-seek" aria-label="从 1:13 开始播放">1:13</button><span>这样我们更在意相对位置，那么先来探索一下正弦位置编码在计算相对位置的编码时是什么样子的。上期视频我们讲过，可以把编码里一对sin和cos理解成钟表上的一根指针。它的位置pos每+1，这根指针就逆时针转过ω_i的单位角。</span></p>
+            <p class="t-para" data-t="90"><button class="time t-seek" aria-label="从 1:30 开始播放">1:30</button><span>假设现在我们只知道一个位置编码，而不知道它的绝对位置，那么能否计算出距离间隔k的位置编码呢？换成指针的版本，就是已知一根指针的朝向，那么我们把它逆时针旋转k个单位角，求旋转之后的指针在哪里。可以这么求解：就是设当前这个位置是pos，那么要求的就是pos + k的位置编码对不对，那么根据位置编码的定义我们把它写成向量的形式，这里自变量就是pos + k。那么这个sin和cos就可以用三角函数的和角公式展开，具体什么是三角函数的和角公式我这里就不讲解了，是高中数学的内容，忘了的同学可以回去翻翻课本。然后展开之后你会发现，这个式子正好可以分解为一个矩阵乘以一个向量。右边这个向量，不就是我们已知的位置向量对不对？而左边这个矩阵是一个只和间距k有关的矩阵，和绝对位置pos没有任何关系，也就是说，拿到任意一个位置编码，乘上这个矩阵就能计算和它任意间隔距离的其他编码，而不需要知道它到底是在哪个位置的。开头我们说过，这件事情的指针意义就是逆时针旋转k个单位角，所以我们等于是用计算的方法，把旋转矩阵R_i(k)的定义给求出来了。</span></p>
+            <p class="t-para" data-t="166"><button class="time t-seek" aria-label="从 2:46 开始播放">2:46</button><span>那还可以反过来问：已知两个位置的编码，怎么知道它们的位置隔了多远呢？还是用指针来理解，其实就在问两根指针它之间的夹角有多大对吧。那么求夹角可以用点积：两个向量的点积等于模长相乘再乘以夹角的cos。而每组编码都是落在单位圆上的，模长为1，所以两根指针的点积直接就等于夹角的cos。在这里我们可以用位置编码的定义来验证一下，设这两个位置分别是pos1和pos2，那么把它们的编码写成向量再求点积，这个式子可以用余弦的和角公式，然后结果就是cos(ω_i * (pos1 - pos2))。所以你看，两个绝对位置都不见了，cos式子里只剩下它们的差。我们不用知道两个位置的绝对值，只要求个点积就能把相对位置给算出来了。</span></p>
+            <p class="t-para" data-t="223"><button class="time t-seek" aria-label="从 3:43 开始播放">3:43</button><span>所以我们可以看到，正弦位置编码从计算的角度性质是非常好的，它不依赖于绝对位置，而可以在编码之间通过乘以旋转矩阵来得到下一个位置的编码。这个旋转矩阵非常重要，也是旋转位置编码的核心，我们后面就会用到它。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">正弦编码在点积计算中产生的问题</h3>
+            <p class="t-para" data-t="238"><button class="time t-seek" aria-label="从 3:58 开始播放">3:58</button><span>但是问题来了，注意力里真正相乘的，并不是位置编码，而是q、k向量。而q、k向量都是把位置编码加到embedding向量，再乘上投影矩阵W_Q和W_K之后才得到的。那么假设两个向量的绝对位置分别是m和n，那么它们的点积我们写做矩阵式，就是q_m向量的转置再乘以k_n向量。我们把q_m和k_n按照上面的定义带入展开这个式子，首先我们可以把最外面这个转置先处理掉，因为两个矩阵乘积的转置，是等于调换顺序之后两者的转置相乘，那么这样这个W_Q的转置就被移到了右边，和W_K并在一起了。因为两个投影矩阵是和位置无关的参数，所以我们把它合起来记做W表示。那我们再来看这个左边括号外边的这个转置，因为两个矩阵之和的转置，是等于两个矩阵先求转置再求和，那么这样括号外面的这个转置就消掉了。那么最后我们可以把两个括号里面的这两两相乘，得到这个结果里的四项。</span></p>
+            <p class="t-para" data-t="309"><button class="time t-seek" aria-label="从 5:09 开始播放">5:09</button><span>第一项x_m的转置乘以W再乘以x_n，纯粹是两个token的embedding在做点积，这一项只和语义有关，是我们想要的，没问题。但是中间的这两项，都是一个embedding向量乘以W再乘以一个位置编码，绝对位置出现在了最终的注意力分数里面，都是我们不想要的干扰项。为什么会出现这两项呢？是因为正弦位置编码它做的是加法，所以一展开必然会拆出来这两项，躲不掉。最后我们看第四项PE(m)的转置乘以W乘以PE(n)，看起来是不是想起我们刚才讲的，两个位置编码的点乘结果等于它们之间相对位置的cos值？但是这里不同的是中间还夹了一个W。只有W正好是单位矩阵的时候才成立，但显然是不可能的。所以这一项原本可以是相对位置的值，但是因为投影矩阵干扰了。为什么这样？因为正弦编码它是在投影之前被加到embedding向量上去的，所以投影矩阵天然会作用到位置编码上，干扰到位置编码在注意力分数中的计算。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">旋转位置编码：把投影后的 q 和 k 进行旋转</h3>
+            <p class="t-para" data-t="377"><button class="time t-seek" aria-label="从 6:17 开始播放">6:17</button><span>所以我们知道问题的核心了：正弦位置编码是做的加法，而且是在过投影矩阵之前就加进去了。所以旋转位置编码只改了两件事情：第一，不做加法了，改成乘法；第二，不在投影之前乘，改到投影之后乘。它的具体做法是，假设要旋转的输入是d维的向量x，它在句子中的位置是第pos个token，那么我们把它的元素两两分成一组，一共d/2组。那么旋转位置编码的定义变成之前介绍过的旋转矩阵，每组元素当成平面上的向量，然后用旋转矩阵去乘得到输出。第i组旋转的角度就是ω_i乘pos。这里说的输入没说是哪个向量，因为要同时对q向量和k向量都做这个操作。</span></p>
+            <p class="t-para" data-t="426"><button class="time t-seek" aria-label="从 7:06 开始播放">7:06</button><span>用指针来理解其实很直观，比如一开始平面上的q向量和k向量都是刚从x经过投影得到的，还没有任何的位置信息。同样假设两个向量的绝对位置分别是m和n，那么首先把q按照位置m逆时针旋转m乘ω_i个单位角，变成q'_m；然后k按照位置n旋转n乘ω_i个单位角，变成k'_n。这样q'_m和k'_n就带上了各自的位置信息了。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">把旋转位置编码带入点积计算</h3>
+            <p class="t-para" data-t="455"><button class="time t-seek" aria-label="从 7:35 开始播放">7:35</button><span>那么把旋转位置编码带进点积会怎么样呢？这一次q和k向量的定义变了，是embedding向量先乘以投影矩阵W_Q和W_K，等q和k都算出来了，再用旋转矩阵去乘它们，所以旋转矩阵是乘在最外面的。我们把上面这两行定义带进q'_m转置乘以k'_n，还是先处理这个最外面的转置，两个矩阵的乘积的转置等于调换顺序之后两者的转置相乘，所以这个RoPE(m)的转置被甩到了中间，跟RoPE(n)挨在了一起。注意这次括号两边都没有加号了，所以不用再拆第二次了，整条式子从头到尾就只有这一项。</span></p>
+            <p class="t-para" data-t="501"><button class="time t-seek" aria-label="从 8:21 开始播放">8:21</button><span>那中间这两个RoPE乘起来等于什么呢？我们可以回到上一张ppt看看定义，对一个旋转矩阵求转置，是不是就是把右上角和左下角这两个sin函数调换？调换的结果其实就是正负号交换了对吧，然后根据sin和cos函数的奇偶性，你把-pos带进来，发现是完全一致的，所以这里这个RoPE(m)的转置其实就等于RoPE(-m)，这个大家在纸上验算一下就行了，我这里就不去证明了。然后RoPE(-m)乘以RoPE(n)它等于多少呢？其实就等于RoPE(n-m)。你可以理解成先逆时针转了n个单位角，然后又倒着转回去m个，那总的效果是不是就是逆时针转n-m个单位角对吧？最后这个式子我们可以把投影矩阵和embedding向量的乘积简写成q和k，这样结果看起来最简洁。</span></p>
+            <p class="t-para" data-t="559"><button class="time t-seek" aria-label="从 9:19 开始播放">9:19</button><span>那这个式子我们怎么理解呢？一开始我们是不是要求q'_m还有k'_n的点积对吧，我们都知道点积是它俩的模长乘以它们夹角的cos值，那如果我把它们都旋转同样的一个角度，那么它们之间的夹角不变，那点积的结果也不变对吧。那这样，我们把q'_m顺时针转m个单位角，是不是就转回去了，等于q对吧；当我们同样把k'_n也顺时针转m个单位角呢？因为我们知道，k'_n是k逆时针转了n个单位角对吧，然后又顺时针回转了m个，那旋转后这个向量是不是就相当于当初的k向量逆时针转了n-m个单位角？所以这个式子就很好理解了，q'_m和k'_n的点积，就等于q向量和k向量逆时针旋转n-m个单位角之后的向量的点积。这个式子是不是就是我们最开始想要的完美的形式？里面只有q、k以及它们相对位置n-m的函数，非常漂亮对吧。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">正弦位置编码和旋转位置编码</h3>
+            <p class="t-para" data-t="625"><button class="time t-seek" aria-label="从 10:25 开始播放">10:25</button><span>我们可以总结一下两种编码的差异。首先从编码的定义上来看，正弦编码它是一个向量，而旋转编码它是一个矩阵。从运算上来看，正弦编码做的是向量加法，而旋转编码它做的是矩阵的乘法。然后运算对象，正弦编码它是加在投影之前的embedding向量x上的，而旋转编码它是乘在投影之后已经算好的q和k向量上。算式摆出来就更清楚了，正弦编码那边的PE它是裹在W_Q的括号里面的，所以投影矩阵天然会作用在它的身上；而旋转编码这一边，旋转矩阵是套在最外边的，所以位置编码在计算时不会被投影矩阵影响。然后从位置编码自身的性质来看，这两条其实都非常漂亮：两个正弦位置编码的点积，会消掉绝对位置，只剩下它们差的cos值求和；而两个旋转位置编码的矩阵相乘，同样会消掉绝对位置，只剩下n-m相对位置的单位角的旋转矩阵。但是带进真正的注意力点积之后，影响就不一样了，正弦位置编码算出来的分数会和绝对位置m和n有关，而旋转位置编码算出来的只和相对位置n-m有关。</span></p>
+          </section>
+          <p class="t-note">根据视频字幕整理</p>
         </div>
       </div></div>
       <div class="info">

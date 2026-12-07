@@ -34,7 +34,7 @@
   const shell = document.querySelector('.player');
   const poster = document.querySelector('.poster');
   const items = [...document.querySelectorAll('.chapter')];
-  const listEl = document.querySelector('.rail-list');
+  const listEl = $('rail-chapters');
   const seek = $('c-seek'), fill = seek.querySelector('.fill'), knob = seek.querySelector('.knob'), tip = seek.querySelector('.tip');
   const [mm, ss] = (ep.duration || '0:00').split(':').map(Number);
   let duration = mm * 60 + ss;
@@ -69,12 +69,41 @@
     $('slides-tab').textContent = chapters[k].tab ? `第 ${chapters[k].tab} 页` : '';
   }
 
+  // 文字稿：正在播的那段高亮并滚进视野；刚在栏里手动滚过（5 秒内）就不抢
+  const scriptEl = $('rail-transcript');
+  const paras = [...document.querySelectorAll('.t-para')];
+  let para = -1, userScrolled = 0;
+  if (scriptEl) ['wheel', 'touchmove'].forEach(ev => scriptEl.addEventListener(ev, () => { userScrolled = Date.now(); }, { passive: true }));
+  function followPara(force) {
+    const el = paras[para];
+    if (!el || scriptEl.hidden || (!force && Date.now() - userScrolled < 5000)) return;
+    // 顶上吸着这一章的标题，长标题会折两行，按它的实际高度留出位置
+    let head = el.previousElementSibling;
+    while (head && !head.classList.contains('t-chapter')) head = head.previousElementSibling;
+    const gap = (head ? head.offsetHeight : 0) + 6;
+    const top = el.offsetTop - scriptEl.offsetTop;
+    if (force || top < scriptEl.scrollTop + gap || top + el.offsetHeight > scriptEl.scrollTop + scriptEl.clientHeight) {
+      scriptEl.scrollTo({ top: top - gap, behavior: force ? 'auto' : 'smooth' });
+    }
+  }
+  function syncParas(t) {
+    if (!paras.length) return;
+    let k = 0;
+    while (k + 1 < paras.length && +paras[k + 1].dataset.t <= t) k++;
+    if (k === para) return;
+    if (paras[para]) paras[para].classList.remove('active');
+    paras[k].classList.add('active');
+    para = k;
+    followPara(false);
+  }
+
   function render(t) {
     const p = `${Math.min(100, t / duration * 100)}%`;
     fill.style.width = p;
     knob.style.left = p;
     $('c-now').textContent = mmss(t);
     syncChapters(t);
+    syncParas(t);
   }
 
   function tick() {
@@ -132,6 +161,21 @@
   poster.addEventListener('click', () => play());
   $('c-play').addEventListener('click', toggle);
   items.forEach((el, k) => el.addEventListener('click', () => play(chapters[k].t)));
+
+  // 章节栏顶部的「章节 / 文字稿」切换；切到文字稿时直接定位到正在播的那段
+  const tabs = [...document.querySelectorAll('.rail-tab')];
+  tabs.forEach(tab => tab.addEventListener('click', () => {
+    tabs.forEach(t => {
+      t.setAttribute('aria-selected', String(t === tab));
+      $(t.getAttribute('aria-controls')).hidden = t !== tab;
+    });
+    if (tab.id === 'tab-transcript') followPara(true);
+  }));
+  // 点段落前面的时间从这段开始播；窄屏上章节栏在播放器下面，播放器滚出视野就滚回去
+  paras.forEach(el => el.querySelector('.t-seek').addEventListener('click', () => {
+    play(+el.dataset.t);
+    if (shell.getBoundingClientRect().top < 0) shell.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }));
 
   const RATES = [1, 1.25, 1.5, 2, 0.75];
   $('c-rate').addEventListener('click', () => {

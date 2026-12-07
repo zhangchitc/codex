@@ -44,15 +44,15 @@
       "@type": "Clip",
       "name": "朴素批处理 Naive Batching",
       "startOffset": 37,
-      "endOffset": 126,
+      "endOffset": 125,
       "url": "https://zhangchitc.com/codex/continuous-batching/?t=37"
     },
     {
       "@type": "Clip",
       "name": "连续批处理：一个请求 Decode 输出 EOS，立刻开始新请求 Prefill",
-      "startOffset": 126,
+      "startOffset": 125,
       "endOffset": 192,
-      "url": "https://zhangchitc.com/codex/continuous-batching/?t=126"
+      "url": "https://zhangchitc.com/codex/continuous-batching/?t=125"
     },
     {
       "@type": "Clip",
@@ -123,8 +123,11 @@
         </div>
       </div>
       <div class="rail-wrap"><div class="rail">
-        <h2 class="rail-head">章节</h2>
-        <div class="rail-list">
+        <div class="rail-head rail-tabs" role="tablist">
+          <button class="rail-tab" role="tab" id="tab-chapters" aria-controls="rail-chapters" aria-selected="true">章节</button>
+          <button class="rail-tab" role="tab" id="tab-transcript" aria-controls="rail-transcript" aria-selected="false">文字稿</button>
+        </div>
+        <div class="rail-list" id="rail-chapters" role="tabpanel" aria-labelledby="tab-chapters">
           <button class="chapter">
             <span class="time">0:00</span>
             <span class="name">开场</span>
@@ -136,7 +139,7 @@
             <span class="bar"><i></i></span>
           </button>
           <button class="chapter">
-            <span class="time">2:06</span>
+            <span class="time">2:05</span>
             <span class="name">连续批处理：一个请求 Decode 输出 EOS，立刻开始新请求 Prefill</span>
             <span class="bar"><i></i></span>
           </button>
@@ -160,6 +163,46 @@
             <span class="name">Attention算子实现</span>
             <span class="bar"><i></i></span>
           </button>
+        </div>
+        <div class="rail-list rail-transcript" id="rail-transcript" role="tabpanel" aria-labelledby="tab-transcript" hidden>
+          <section>
+            <h3 class="t-chapter">开场</h3>
+            <p class="t-para" data-t="0"><button class="time t-seek" aria-label="从 0:00 开始播放">0:00</button><span>在大模型进行推理的时候，如果一次只把一个请求送进GPU，那么它的大部分算力其实都在空转。就像在早高峰的路上，每台车里明明能拉至少四个人，但是实际上只坐了司机一个人，所以一整条路大部分的运力都被白白浪费。其实这就是GPU上发生的事情，也是推理引擎中Batching批处理的核心出发点。批处理将多个输入同时送进模型一起跑，就能让Tensor Core的计算资源被充分地利用，使整个大模型的吞吐量大幅提升。而vLLM、SGLang这些推理框架在它上面更进一步，实现了一种机制，叫做Continuous Batching连续批处理，这期视频我们就来讲解一下它的原理。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">朴素批处理 Naive Batching</h3>
+            <p class="t-para" data-t="37"><button class="time t-seek" aria-label="从 0:37 开始播放">0:37</button><span>之前的视频里我们介绍过Transformer架构的推理过程，我们这里再简单地回顾一下。大模型生成一次回答，分为两个阶段。第一个阶段叫做prefill预填充。模型先把你发来的整个提示词，一口气全部读进去，为接下来的回答做准备。第二个阶段叫做decode解码。在准备好之后，模型就开始输出回答了，每一次前向计算，只能生成一个token。然后生成出来这个token又作为新的输入添加到之前的提示词里，来计算下一个token。这种生成方式，叫做autoregressive自回归模式。为了理解的方便，这里描述的整个过程只考虑了一个请求。</span></p>
+            <p class="t-para" data-t="74"><button class="time t-seek" aria-label="从 1:14 开始播放">1:14</button><span>那么最朴素的批处理会怎么做呢？比如说我们同时收到了A、B、C三个请求，那么最简单的做法就是把它们都按照最长的这个请求，填充成三个一样长度的张量送进Transformer，然后每一轮前向计算同时输出三个请求的下一个token。但是当某一个请求已经输出了EOS序列结束的时候，整个这个批处理都还不能结束，三个请求都还要继续计算，直到所有的请求都已经输出了结束，整个batch才算处理完。所以说白了，朴素的批处理就是同一批请求既是同时开始，也是同时结束，都得等最长的那一条请求推理完毕，才能够整批释放。所以想象一下，如果有一个请求的输出特别长，于是先结束的请求就只能在空耗算力，然后新请求也只能干等着，GPU资源被白白浪费。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">连续批处理：一个请求 Decode 输出 EOS，立刻开始新请求 Prefill</h3>
+            <p class="t-para" data-t="125"><button class="time t-seek" aria-label="从 2:05 开始播放">2:05</button><span>那么有什么办法能更高效一点吗？这就是Continuous Batching连续批处理要做的事情。还是同样的例子，当我们推理的时候发现请求A已经输出EOS了，那么这个时候我们不会再让请求A留在Batch里了，而是会让新来的请求直接替换进来。比如说这里的D请求是用户输入的四个token的提示词，那么下一轮输入Transformer的请求就会是4个D token，再加上1个B token，再加上1个C token。然后再下一步，我们看到C请求也生成完毕了，那么这个时候下一个等待的请求也会替换掉原来C的位置。所以你会看到，请求调度的时机从之前的一整批全部结束，变成了每一轮前向计算，结束一个就立刻补一个正在等待的请求，GPU就不空转，新请求也不用等整批跑完。</span></p>
+            <p class="t-para" data-t="178"><button class="time t-seek" aria-label="从 2:58 开始播放">2:58</button><span>虽然这个思路很好理解，但是具体处理起来还是有很多细节问题。比如刚才我们看到，一个Batch里会出现既有Prefill然后又有Decode的请求，那么这个Transformer要怎么处理呢？我们一步步来解决。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">如何把混合着Prefill和Decode请求的输入合并</h3>
+            <p class="t-para" data-t="192"><button class="time t-seek" aria-label="从 3:12 开始播放">3:12</button><span>首先我们要考虑，这些请求的输入要怎么合并到一起？假设embedding的维数是d，那么请求D的prefill输入就是一个[4, d]的矩阵，然后请求B还有请求C都是Decode的，所以输入都是一个[1, d]的矩阵。有两种方法来合并，第一种就是升维，把每个输入矩阵从二维变成三维的矩阵，比如说[4, d]就变成一个[1, 4, d]的矩阵，但是由于三个矩阵不是等长的，所以只能把两个[1, d]的矩阵都填充空白，填充成[4, d]，所以合并后的输入就是一个[3, 4, d]的矩阵了。想象一下，如果一个Batch有一个提示词很长的请求进来，那么所有其他的Decode请求都需要填充到和它一样长才能处理，这无疑是巨大的计算浪费。所以这个填充的方法是不可取的。</span></p>
+            <p class="t-para" data-t="239"><button class="time t-seek" aria-label="从 3:59 开始播放">3:59</button><span>那么第二种方法就是不升维，直接把三个矩阵首尾相连到一起，拉平变成一个[6, d]的矩阵。虽然这样没有任何填充的数据了，但是也会在后续的计算中带来新的问题需要解决。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">Batch输入在Transformer里要做哪些计算</h3>
+            <p class="t-para" data-t="251"><button class="time t-seek" aria-label="从 4:11 开始播放">4:11</button><span>我们看一下Transformer解码器里有什么计算。左边是一个Decoder的具体结构，输入先过一个Layer Norm层归一化，然后进多头注意力，出来和输入做一次残差相加，然后再过一个Layer Norm，进FFN前馈网络，最后又是一次残差相加，这就是这一层的输出了。我们再深入进去，多头注意力其实就是把输入通过线性映射投影成QKV三个矩阵，然后计算注意力分数，再对分数做一次线性变换得到最终的分数。FFN比较简单，其实就是做一次线性变换先升维，再经过一个激活函数，再线性变换降维回去。</span></p>
+            <p class="t-para" data-t="291"><button class="time t-seek" aria-label="从 4:51 开始播放">4:51</button><span>OK，到现在我们就对Decoder内部的运算有了很精确的认识了，我们可以发现一个什么样的特点呢？那就是比如LayerNorm、QKV线性映射、整个FFN前馈网络等等，也就是除开Attention的所有计算，它们的运算都是token和token之间独立的，每个token各算各的。什么意思呢？也就是这些计算都是把每一行的向量变换到结果的另一个向量，和上下的其他token的向量没有任何关系。这个性质对于拼接起来的输入是非常棒的，因为它完全不关心每一个token到底属于哪个请求，反正每个token都是一样的变换。</span></p>
+            <p class="t-para" data-t="329"><button class="time t-seek" aria-label="从 5:29 开始播放">5:29</button><span>但是Attention计算就完全不一样了，它的本质是每个token的Q向量要和别的K向量互相做点积。那么这个时候拼接起来的输入直接做Attention就会出问题。比如说D请求里的这个token，它和前面的token做点积是没问题的，但是如果它和后面的token做就不行，因为这两个token根本就不属于同一个请求，从D请求里的token去访问B和C请求的token肯定是不对的。所以你们可以看到，整个Transformer里所有的计算对于合并的输入都是无感的，只有Attention的计算不能直接套用，需要分清楚合并的输入里哪些token属于哪些请求，才能正确计算。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">Ragged Batching：Attention按请求分块算</h3>
+            <p class="t-para" data-t="365"><button class="time t-seek" aria-label="从 6:05 开始播放">6:05</button><span>那么Attention到底要怎么改，才能处理合并请求的输入呢？这个方法叫做Ragged Batching，不规则批处理。比如说这个图就是我们求出来的注意力分数矩阵。</span></p>
+            <p class="t-para" data-t="376"><button class="time t-seek" aria-label="从 6:16 开始播放">6:16</button><span>我们先看Query，它其实就是这一轮的输入做一次映射得到的，所以我们看到之前的输入是6行，Query矩阵也是6行。但是和它们做点积的KV矩阵就不一样了，比如说请求D是在做Prefill对吧，那么它的Key和Value矩阵也是对输入做线性变换得到的，所以也是4个token，然后对它们两两做点积，注意力分数就是一个4×4的下三角矩阵。但是请求B是在做Decode，那么输入的Query要和它之前所有出现过的token做点积。之前的token在哪里呢？它们被缓存在了KV Cache里，所以取出来以后再加上当前输入的一个token，KV矩阵一共包含5个token，请求B的注意力分数就是一个1×5的矩阵。请求C也是类似的。然后我们对所有请求计算完分数以后，把分数的最后一行和Value矩阵加权求和，就得到最终的输出的token向量了。</span></p>
+            <p class="t-para" data-t="434"><button class="time t-seek" aria-label="从 7:14 开始播放">7:14</button><span>当两个token不属于同一个请求时，那么它的注意力分数就是零，所以我们看到大部分的分数都是零。实际上我们并不会真正地去计算它们，这里只是为了让大家看清楚哪些值是真正要计算的。总结一下，在Ragged Batching里，我们发现注意力矩阵的行数和列数变得不太一样了，Query是本轮的新token拼起来的，而KV是KV Cache里历史token再加上新的token，所以Q和K的长度根本不必相同。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">Attention算子实现</h3>
+            <p class="t-para" data-t="461"><button class="time t-seek" aria-label="从 7:41 开始播放">7:41</button><span>OK，理解了思路，我们可以看一下Ragged Batching的具体实现。左边是整个算子的数据流程图，合并的输入进来先过QKV线性变换，得到Query、Key、Value三个矩阵，然后把Key和Value送进KV Cache，按照不同的请求分别合并进去。比如刚才看到的新请求D，它的缓存是空的对吧，然后新的token有4个；请求B是1个新的token，然后合并进已经有的4个token里面。然后KV Cache写好以后，把所有的Key和Value读出来，然后和刚才的Query一起送进这个Ragged Attention Kernel，按照不同的请求分开并行计算。比如说D的分数就是4个Query和4个Key做点积，然后B是1个Query对5个token做点积，然后C是1个Query和3个Key做点积，得到了输出再同样拼回成6行的矩阵作为输出。</span></p>
+            <p class="t-para" data-t="514"><button class="time t-seek" aria-label="从 8:34 开始播放">8:34</button><span>右边是伪代码，这里有一个特殊的数组叫做cu_seqlens，它是一张边界表，记录每个请求在这条合并的输入里从第几行开始、到第几行结束。比如说我们这里有三个请求，每个请求的token数分别是[4, 1, 1]，那么对应的cu_seqlens就是[0, 4, 5, 6]，意思就是第0个请求它是从第0到4 - 1 = 3这几个token。有了cu_seqlens，我们就可以在合并的大矩阵里方便地访问每一个请求的token了。</span></p>
+            <p class="t-para" data-t="546"><button class="time t-seek" aria-label="从 9:06 开始播放">9:06</button><span>首先我们一次性把输入做投影，得到Q、K、V三个矩阵。然后对于batch里的所有请求，我们用对应新增的K和V矩阵去更新这个请求的KV Cache。做完以后就可以开始计算注意力了。根据cu_seqlens把这个请求自己的那几行Query给切出来，然后再去读它自己的那一块KV Cache。缓存是按照物理页分页存的，所以这里是一块一块读进来的，每拿到一块，我们就让这几行的Query和这一块的Key做一次点积得到注意力分数，然后用这个分数去加权这一块的Value，把结果累加进一个状态里面。这里我们用到的是在线softmax，我们在之前的FlashAttention那期视频里完整地介绍过，如果这里不太懂的同学，可以去复习一下完整的在线softmax代码。所有请求算完，输出矩阵又是一个完整的6行，然后最后再过一遍输出的投影，就得到了Attention这一层的计算结果。</span></p>
+          </section>
+          <p class="t-note">根据视频字幕整理</p>
         </div>
       </div></div>
       <div class="info">

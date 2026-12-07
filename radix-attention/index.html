@@ -51,36 +51,36 @@
       "@type": "Clip",
       "name": "SGLang 先把物理显存切成固定小块：槽位",
       "startOffset": 97,
-      "endOffset": 194,
+      "endOffset": 193,
       "url": "https://zhangchitc.com/codex/radix-attention/?t=97"
     },
     {
       "@type": "Clip",
       "name": "核心数据结构：TreeNode",
-      "startOffset": 194,
-      "endOffset": 309,
-      "url": "https://zhangchitc.com/codex/radix-attention/?t=194"
+      "startOffset": 193,
+      "endOffset": 308,
+      "url": "https://zhangchitc.com/codex/radix-attention/?t=193"
     },
     {
       "@type": "Clip",
       "name": "插入节点：遍历树 + 分割节点",
-      "startOffset": 309,
+      "startOffset": 308,
       "endOffset": 410,
-      "url": "https://zhangchitc.com/codex/radix-attention/?t=309"
+      "url": "https://zhangchitc.com/codex/radix-attention/?t=308"
     },
     {
       "@type": "Clip",
       "name": "淘汰节点：每次选访问时间最早的叶子节点",
       "startOffset": 410,
-      "endOffset": 468,
+      "endOffset": 467,
       "url": "https://zhangchitc.com/codex/radix-attention/?t=410"
     },
     {
       "@type": "Clip",
       "name": "三个请求先后进来：每一步数据结构怎么变",
-      "startOffset": 468,
+      "startOffset": 467,
       "endOffset": 621,
-      "url": "https://zhangchitc.com/codex/radix-attention/?t=468"
+      "url": "https://zhangchitc.com/codex/radix-attention/?t=467"
     },
     {
       "@type": "Clip",
@@ -130,8 +130,11 @@
         </div>
       </div>
       <div class="rail-wrap"><div class="rail">
-        <h2 class="rail-head">章节</h2>
-        <div class="rail-list">
+        <div class="rail-head rail-tabs" role="tablist">
+          <button class="rail-tab" role="tab" id="tab-chapters" aria-controls="rail-chapters" aria-selected="true">章节</button>
+          <button class="rail-tab" role="tab" id="tab-transcript" aria-controls="rail-transcript" aria-selected="false">文字稿</button>
+        </div>
+        <div class="rail-list" id="rail-chapters" role="tabpanel" aria-labelledby="tab-chapters">
           <button class="chapter">
             <span class="time">0:00</span>
             <span class="name">开场</span>
@@ -148,12 +151,12 @@
             <span class="bar"><i></i></span>
           </button>
           <button class="chapter">
-            <span class="time">3:14</span>
+            <span class="time">3:13</span>
             <span class="name">核心数据结构：TreeNode</span>
             <span class="bar"><i></i></span>
           </button>
           <button class="chapter">
-            <span class="time">5:09</span>
+            <span class="time">5:08</span>
             <span class="name">插入节点：遍历树 + 分割节点</span>
             <span class="bar"><i></i></span>
           </button>
@@ -163,7 +166,7 @@
             <span class="bar"><i></i></span>
           </button>
           <button class="chapter">
-            <span class="time">7:48</span>
+            <span class="time">7:47</span>
             <span class="name">三个请求先后进来：每一步数据结构怎么变</span>
             <span class="bar"><i></i></span>
           </button>
@@ -172,6 +175,50 @@
             <span class="name">触发删除：显存不够开始淘汰叶子</span>
             <span class="bar"><i></i></span>
           </button>
+        </div>
+        <div class="rail-list rail-transcript" id="rail-transcript" role="tabpanel" aria-labelledby="tab-transcript" hidden>
+          <section>
+            <h3 class="t-chapter">开场</h3>
+            <p class="t-para" data-t="0"><button class="time t-seek" aria-label="从 0:00 开始播放">0:00</button><span>在之前的视频里，我们介绍了vLLM的PagedAttention，以及它是如何使用定长的GPU显存块来管理KV Cache的。很多朋友来问我，能不能也介绍一下SGLang。这期视频，我们就来介绍一下SGLang的核心注意力机制RadixAttention。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">Radix Tree：每条边代表一连串 token 的前缀树</h3>
+            <p class="t-para" data-t="16"><button class="time t-seek" aria-label="从 0:16 开始播放">0:16</button><span>SGLang最关键的创新，是使用了一种叫做Radix Tree的数据结构，用来高效地判断不同请求之间的公共前缀，并复用之前请求已经计算好的KV Cache，从而减少重复计算。比如说左边有三个提示词：「为什么我的代码会报错」、「为什么显存老是不够用」和「为什么我的代码这么慢」。把它们放进Radix Tree，就会形成像图中这样的一个数据结构：从一个根开始出发，然后把相同的前缀合并在一起，然后出现差异的地方再分叉。树的每一条边代表共享的tokens，一句提示词就是从根开始出发，把经过的所有边上的token连起来。</span></p>
+            <p class="t-para" data-t="55"><button class="time t-seek" aria-label="从 0:55 开始播放">0:55</button><span>比如「为什么我的代码会报错」就是从root出发一直往左再往左，直到叶子节点，中间所有token连起来。每个节点上会记录一个列表，指向它和父亲节点之间这些tokens计算得到的KV Cache，实际存放在GPU缓存里的哪些物理槽位。右边这部分就是在直观展示：这些槽位里面到底缓存了哪些token。然后左边的Radix Tree负责组织和复用提示词的前缀，节点里的槽位编号把它和右边GPU真实的KV Cache一一对应起来。这样一来，公共前缀就只需要计算和缓存一次，后续的请求就能直接复用对应的KV缓存，避免重复计算。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">SGLang 先把物理显存切成固定小块：槽位</h3>
+            <p class="t-para" data-t="97"><button class="time t-seek" aria-label="从 1:37 开始播放">1:37</button><span>我们展开讲讲刚才提到的物理槽位。SGLang在启动的时候，就会一次性把GPU显存分割成两个数组k_buffer和v_buffer，这两个数组会在最顶层被分成L层，因为Transformer有L层Decoder。然后数组的每一层切成一个一个物理槽位，每个槽位存一个token在每一层里的K和V张量。一个物理槽位其实就是贯穿所有层的一根柱子，比如说图上这个黄色虚线框住的槽位是4，在每一层里都是同一个位置的切片。横着看，一层里一共有num_tokens，也就是序列总长个物理槽位。</span></p>
+            <p class="t-para" data-t="134"><button class="time t-seek" aria-label="从 2:14 开始播放">2:14</button><span>所有的空闲槽位会被放进一张张量列表，叫做free_pages，里面是现在所有可以使用的槽位的下标，一开始就是1到num_tokens。然后在free_pages上你可以做两个操作，第一个是alloc(n)，也就是获取n个空闲槽位，它是从队头连着取的，比如说图上这个alloc(2)，取走的就是1、2这两个下标；第二个是free()，参数是一个槽位的列表，意思就是回收这些下标。这里最需要注意的一点，就是free_pages也是存放在GPU上的张量列表，所以如果我们从里面获取到空闲槽位，是可以直接去k_buffer和v_buffer按照这些下标来进行读写的，这就非常方便。</span></p>
+            <p class="t-para" data-t="173"><button class="time t-seek" aria-label="从 2:53 开始播放">2:53</button><span>然后我们把每一个物理槽位放大，每个槽位本身就是一个张量，它的shape是num_heads注意力头数乘以head_dim，就是每个头的维数。所以结合前面的我们知道，k_buffer和v_buffer的shape就是L * num_tokens * num_heads * head_dim。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">核心数据结构：TreeNode</h3>
+            <p class="t-para" data-t="193"><button class="time t-seek" aria-label="从 3:13 开始播放">3:13</button><span>我们回到Radix Tree的代码实现，最关键的数据结构叫做TreeNode。它有几个重要的字段：第一个是children，它是一个map，表示所有子节点的集合；还有一个parent，它是表示父节点；最关键的来了，是key，它的类型叫RadixKey，表示从父节点到当前节点这条边上包含哪些token。所以你看右边这个RadixKey的定义，它本质上就是一个token ID的列表对吧。与之对应的是value，它是一个张量列表，它表示key里这些tokens实际算出来的KV Cache在物理槽位中的下标。最后是last_access_time，记录这个节点上一次被访问的时间。当物理GPU紧张的时候，我们会根据这个时间来决定淘汰哪些节点，从而腾出GPU。</span></p>
+            <p class="t-para" data-t="238"><button class="time t-seek" aria-label="从 3:58 开始播放">3:58</button><span>这里有一个细节，刚才说过children是一个map对吧，那么它的键和值分别是什么呢？它的值毫无疑问就是子节点，而键的类型是int，它取的值就是父节点到这个子节点边上的第一个token。你可能会问，为什么键只是一个token，而不是整条边的所有token呢？因为前面说过了，子节点分叉就是因为它们的边上已经不存在公共的前缀了，所以它们的边从第一个token肯定是不一样的，所以map里的键就没必要把所有token都放进来，只拿第一个token就可以区分所有的子节点了。</span></p>
+            <p class="t-para" data-t="271"><button class="time t-seek" aria-label="从 4:31 开始播放">4:31</button><span>我们把树上「我的/代码」对应的这个节点放大出来看看，它每个字段到底是什么值。首先children里包含两个子节点，「会」代表的是「会/报错」这段token，指向了[4, 5]这个节点；而「这么」代表了「这么/慢」这段token，指向的是[10, 11]这个节点。它的parent指向的是[1]。然后key是代表着它的父节点和这条边上的所有token，就是「我的/代码」这两个token，而value是tensor([2, 3])。所以我们很显然可以知道，每个节点的key和value这个数组长度肯定是一样的，因为它们的元素有一一对应的关系。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">插入节点：遍历树 + 分割节点</h3>
+            <p class="t-para" data-t="308"><button class="time t-seek" aria-label="从 5:08 开始播放">5:08</button><span>我们来看在Radix Tree上最核心的操作，插入节点。假设我们现在要在树上添加一个新的提示词：「为什么显存老是不够用」。第一步，从根节点出发开始遍历，逐条边和输入的提示词做匹配，能匹配就往下走；匹配不上，就找到了分叉点。比如这里我们从根节点往下走，第一条边就发现不能完全匹配对吧，只有第一个token「为什么」能匹配上。然后第二步，分割节点，在匹配终止的这个位置，把最长公共前缀提出来，对原有的边进行切分。也就是说，把原来的一条边和一个节点，拆分成「公共前缀节点」和「剩下的分支节点」。这样公共前缀就成了父节点。比如说刚才的「为什么」就被切分出来成为一个新的节点，然后之前的节点变成了它的子节点。第三步，再在公共前缀节点的下面，为新的提示词剩余未匹配的那一段，新建子节点和对应的边，并为它分配相应长度的物理槽位。比如说提示词里「为什么」后面的「显存老是不够用」我们没有匹配上对吧，那么就为这一段新建了一个子节点。</span></p>
+            <p class="t-para" data-t="375"><button class="time t-seek" aria-label="从 6:15 开始播放">6:15</button><span>这里注意，在第2步的分割节点以及第3步的插入节点里，我们操作的对象仅仅只是TreeNode节点里的物理槽位的位置，真正的KV Cache在GPU显存里并没有移动，我们只是在分割和插入KV Cache的下标，真实的KV Cache数据一直躺在物理显存里没有移动过。然后我们对比一下之前讲过的PagedAttention，它寻找最长公共前缀是通过为每个block计算哈希值然后查表得到的，而RadixAttention在这里是通过遍历Radix Tree寻找最长公共前缀的节点，两种思路复杂度是一样的，都很巧妙。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">淘汰节点：每次选访问时间最早的叶子节点</h3>
+            <p class="t-para" data-t="410"><button class="time t-seek" aria-label="从 6:50 开始播放">6:50</button><span>除了插入节点之外，当物理显存不够的时候，我们还需要做淘汰节点的操作。这里最关键的数据结构叫做evictable_leaves。它是一个TreeNode的集合，维护了当前Radix Tree上所有的叶子节点。我们会把这些叶子节点按照它们的last_access_time组织成一个最小堆。每次需要淘汰的时候，就从堆顶取出最久未访问的那个节点，然后把它删掉，同时释放它所占用的物理槽位。一个叶子节点被删除之后，它的父节点也有可能变成叶子节点，所以这个时候就需要维护evictable_leaves的状态以及堆里的节点，不断重复，直到足够的物理显存被释放出来。</span></p>
+            <p class="t-para" data-t="445"><button class="time t-seek" aria-label="从 7:25 开始播放">7:25</button><span>比如说图中的这棵Radix Tree，它的evictable_leaves就一共有三个叶子节点，然后它们的last_access_time分别是时刻2、时刻2以及时刻1，那么当需要淘汰节点的时候，我们从最小堆里选到的节点就是「显存老是不够用」对应的这个叶子，然后把它占用的6、7、8、9四个物理槽位释放掉。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">三个请求先后进来：每一步数据结构怎么变</h3>
+            <p class="t-para" data-t="467"><button class="time t-seek" aria-label="从 7:47 开始播放">7:47</button><span>OK，所有Radix Tree的概念到这里就齐了，接下来我们就用一个完整的例子来讲解一下RadixAttention的运行过程。首先在时刻0，第0条请求「为什么我的代码会报错」进来了。这时候树还是空的，所以遍历节点只能停在根节点上，所以命中的KV Cache集合这个value是空的，所以这里的5个token一个都省不掉，全部都要进行forward运算。于是我们从这个free_pages空闲池子里一次alloc(5)，取走1-5，于是运算后物理槽位里面1-5分别存放了「为什么/我的/代码/会/报错」这5个token的KV Cache结果。然后等算完了，我们把整条提示词插入树里，就成了一条边上5个token，对应节点的value就是[1, 2, 3, 4, 5]，然后节点上对应的last_access_time就是时刻0。</span></p>
+            <p class="t-para" data-t="515"><button class="time t-seek" aria-label="从 8:35 开始播放">8:35</button><span>时刻1，第一条请求「为什么显存老是不够用」进来了。我们把这个提示词在树上做遍历，我们发现第一条边走不通，只能匹配到第一个token「为什么」。于是我们把这里进行节点分割，把「为什么」这里分割出来成为公共前缀。所以它这里对应的[1]号物理槽位已经命中，无需重新计算，剩下的4个token「显存老是不够用」需要进行计算，于是我们继续alloc(4)拿到物理槽位[6, 7, 8, 9]，然后Transformer计算完KV Cache以后，把剩下的token和它对应的物理槽位插入树里以后就是虚线框这样。注意现在两个叶子节点的last_access_time都是时刻1，因为左边这个叶子也是因为刚才的分割节点产生的新节点。</span></p>
+            <p class="t-para" data-t="562"><button class="time t-seek" aria-label="从 9:22 开始播放">9:22</button><span>时刻2，第二条请求「为什么我的代码这么慢」到达了。我们继续从根上来做遍历，第一条边，我们发现「为什么」匹配上了，于是我们到达第一个节点，我们继续往下走，token是「我的」，我们发现这个children map里能找到，于是继续往左边走，但是发现这条边不能完全匹配，只能匹配「我的代码」，所以这里要继续做分割节点，我们把前两个token提出来做公共节点。于是刚才经过的所有节点上物理槽位集合value是[1, 2, 3]，所以这些KV Cache都不用重算了，只需要对「这么慢」额外计算即可。所以我们继续从free_pages里面，这里再分配两个物理页10和11，这个时候我们发现空闲页已经被分配完了。我们最后把计算完的槽位信息和token插入Radix Tree，得到虚线框里的节点。这里也是一样的，新插入的节点和左边这个兄弟节点都是这次请求才产生的，所以它们的last_access_time都是时刻2。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">触发删除：显存不够开始淘汰叶子</h3>
+            <p class="t-para" data-t="621"><button class="time t-seek" aria-label="从 10:21 开始播放">10:21</button><span>OK，时刻3有意思的情况发生了，新请求「为什么我的代码不能编译」进来了。第一步还是遍历树，「为什么」完整匹配，所以往下走，然后「我的代码」也完整匹配，可以继续往左走，然后继续往下，发现「不能」这条边在这个children map里面不存在，所以这次没有分割节点的必要了，通过遍历我们直接就找到了最长公共前缀节点，然后收集到的物理槽位[1, 2, 3]这些可以跳过了，只有两个token需要额外计算。但是还记得吗，在上个请求最后，这个free_pages里面已经没有剩余的空闲页了对不对，所以这里我们触发了淘汰节点的操作。那么根据最小堆的性质，在evictable_leaves里面最久没被访问的节点是右边这个，因为它的last_access_time是时刻1，所以这个时候我们把它从树上直接删除，然后对应的4个物理槽位被释放，加入到了free_pages里面，这里就是6、7、8、9被释放出来了。这个时候发现是不是就有空间来进行计算了对不对，于是跟之前很类似，我们给剩余的「不能」和「编译」这两个token分配了两个槽位对吧，6和7，然后计算之后插入Radix Tree即可。</span></p>
+          </section>
+          <p class="t-note">根据视频字幕整理</p>
         </div>
       </div></div>
       <div class="info">

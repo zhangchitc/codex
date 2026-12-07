@@ -44,50 +44,50 @@
       "@type": "Clip",
       "name": "Dense Model：每个 token 激活所有 FFN 参数",
       "startOffset": 30,
-      "endOffset": 106,
+      "endOffset": 105,
       "url": "https://zhangchitc.com/codex/mixture-of-experts/?t=30"
     },
     {
       "@type": "Clip",
       "name": "Sparse Model：FFN 换成一排专家，每个 token 只激活其中一个",
-      "startOffset": 106,
+      "startOffset": 105,
       "endOffset": 176,
-      "url": "https://zhangchitc.com/codex/mixture-of-experts/?t=106"
+      "url": "https://zhangchitc.com/codex/mixture-of-experts/?t=105"
     },
     {
       "@type": "Clip",
       "name": "动态路由：FFN 输出 Softmax 表示每个专家的选中概率",
       "startOffset": 176,
-      "endOffset": 247,
+      "endOffset": 246,
       "url": "https://zhangchitc.com/codex/mixture-of-experts/?t=176"
     },
     {
       "@type": "Clip",
       "name": "前向计算：每个 token 向量被分配到不同的专家 FFN，算完再合并",
-      "startOffset": 247,
-      "endOffset": 340,
-      "url": "https://zhangchitc.com/codex/mixture-of-experts/?t=247"
+      "startOffset": 246,
+      "endOffset": 339,
+      "url": "https://zhangchitc.com/codex/mixture-of-experts/?t=246"
     },
     {
       "@type": "Clip",
       "name": "Top-K 路由：选中的多个专家各算一遍，再按权重加起来",
-      "startOffset": 340,
-      "endOffset": 404,
-      "url": "https://zhangchitc.com/codex/mixture-of-experts/?t=340"
+      "startOffset": 339,
+      "endOffset": 403,
+      "url": "https://zhangchitc.com/codex/mixture-of-experts/?t=339"
     },
     {
       "@type": "Clip",
       "name": "负载均衡：激活的专家应该尽量多样、平均",
-      "startOffset": 404,
-      "endOffset": 559,
-      "url": "https://zhangchitc.com/codex/mixture-of-experts/?t=404"
+      "startOffset": 403,
+      "endOffset": 558,
+      "url": "https://zhangchitc.com/codex/mixture-of-experts/?t=403"
     },
     {
       "@type": "Clip",
       "name": "总结：加参数是加专家的份数",
-      "startOffset": 559,
+      "startOffset": 558,
       "endOffset": 581,
-      "url": "https://zhangchitc.com/codex/mixture-of-experts/?t=559"
+      "url": "https://zhangchitc.com/codex/mixture-of-experts/?t=558"
     }
   ]
 }
@@ -130,8 +130,11 @@
         </div>
       </div>
       <div class="rail-wrap"><div class="rail">
-        <h2 class="rail-head">章节</h2>
-        <div class="rail-list">
+        <div class="rail-head rail-tabs" role="tablist">
+          <button class="rail-tab" role="tab" id="tab-chapters" aria-controls="rail-chapters" aria-selected="true">章节</button>
+          <button class="rail-tab" role="tab" id="tab-transcript" aria-controls="rail-transcript" aria-selected="false">文字稿</button>
+        </div>
+        <div class="rail-list" id="rail-chapters" role="tabpanel" aria-labelledby="tab-chapters">
           <button class="chapter">
             <span class="time">0:00</span>
             <span class="name">开场</span>
@@ -143,7 +146,7 @@
             <span class="bar"><i></i></span>
           </button>
           <button class="chapter">
-            <span class="time">1:46</span>
+            <span class="time">1:45</span>
             <span class="name">Sparse Model：FFN 换成一排专家，每个 token 只激活其中一个</span>
             <span class="bar"><i></i></span>
           </button>
@@ -153,25 +156,67 @@
             <span class="bar"><i></i></span>
           </button>
           <button class="chapter">
-            <span class="time">4:07</span>
+            <span class="time">4:06</span>
             <span class="name">前向计算：每个 token 向量被分配到不同的专家 FFN，算完再合并</span>
             <span class="bar"><i></i></span>
           </button>
           <button class="chapter">
-            <span class="time">5:40</span>
+            <span class="time">5:39</span>
             <span class="name">Top-K 路由：选中的多个专家各算一遍，再按权重加起来</span>
             <span class="bar"><i></i></span>
           </button>
           <button class="chapter">
-            <span class="time">6:44</span>
+            <span class="time">6:43</span>
             <span class="name">负载均衡：激活的专家应该尽量多样、平均</span>
             <span class="bar"><i></i></span>
           </button>
           <button class="chapter">
-            <span class="time">9:19</span>
+            <span class="time">9:18</span>
             <span class="name">总结：加参数是加专家的份数</span>
             <span class="bar"><i></i></span>
           </button>
+        </div>
+        <div class="rail-list rail-transcript" id="rail-transcript" role="tabpanel" aria-labelledby="tab-transcript" hidden>
+          <section>
+            <h3 class="t-chapter">开场</h3>
+            <p class="t-para" data-t="0"><button class="time t-seek" aria-label="从 0:00 开始播放">0:00</button><span>看一个模型强不强，我们直觉上第一眼是看它的参数量有多大。这背后是Scaling Law，参数量、训练数据、算力一起往上堆，大力出奇迹。可是参数越多越强，在训练和推理时消耗的计算时间也越长。而MoE，Mixture of Experts，中文叫做混合专家架构，它能让模型的参数量增长几十倍的同时，训练和推理的时间相比较之下几乎不变。今天几乎所有的开源旗舰模型，DeepSeek、Qwen、Kimi，背后靠的都是这项技术。我们今天就一步一步深入看看它是怎么做到的。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">Dense Model：每个 token 激活所有 FFN 参数</h3>
+            <p class="t-para" data-t="30"><button class="time t-seek" aria-label="从 0:30 开始播放">0:30</button><span>我们在之前的视频里介绍过Transformer的Decoder解码器，这次我们再来复习一下。一个解码器主要由两个大模块组成，输入首先进入我们之前讲过的多头注意力，注意力运算的主要作用是在token之间交换信息，然后再过一个FFN（Feed Forward）前馈网络，每个token在拿到上下文信息之后，FFN再对这些信息做融合以及变换，得到最终的输出。注意力是Transformer里唯一跨token的模块，而FFN则是token之间相互独立，可以并行计算。</span></p>
+            <p class="t-para" data-t="58"><button class="time t-seek" aria-label="从 0:58 开始播放">0:58</button><span>我们看FFN具体做的事情，它会把每个token的d维向量先升到一个更宽的中间维度d_ff，然后在这个更宽的空间里面过一个非线性的激活函数，然后再降回原来的d维输出。对应在矩阵运算上，假设提示词有n个token，然后每个token的向量是d维，那么输入X就是一个n×d的矩阵，然后先乘上升维矩阵W1，得到的中间结果是一个n×d_ff，然后再过一个激活函数，再乘降维矩阵W2，输出Y又还原到了n×d，所以进去什么形状，出来还是什么形状。这样的FFN结构叫做Dense Model稠密模型，意思是所有的token走的都是同一套完整的网络，FFN里所有的神经元和参数都要参与运算。所以模型越大，每个token的计算量也就越大，想加参数就必须加算力。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">Sparse Model：FFN 换成一排专家，每个 token 只激活其中一个</h3>
+            <p class="t-para" data-t="105"><button class="time t-seek" aria-label="从 1:45 开始播放">1:45</button><span>与之相对的是叫Sparse Model稀疏模型，它会把原先的FFN复制成很多份，然后每份叫一个专家网络，每个token推理的时候只会经过其中的一个网络。比如说这里的例子，输入token是“What is 1 + 1?”，然后四个专家网络分别是处理标点、动词、连词以及数字的，当稀疏模型检测到当前的输入的token信息和数字最相关的时候，就选择了数字专家网络来处理这个token，其他的几个专家被通通忽略，并没有参与运算，最终整个稀疏模型的输出就是数字专家网络的输出。所以稀疏模型的本质，就是根据输入动态选择计算路径，每个token只激活模型中的一部分参数，所以我们可以在增加模型总参数的同时，而不增加每个token的计算量。</span></p>
+            <p class="t-para" data-t="153"><button class="time t-seek" aria-label="从 2:33 开始播放">2:33</button><span>我们可以复习一下之前讲的多头注意力模块里的运算，就是无论输入是什么样子，每个头的注意力都需要进行计算，最终所有头的结果被拼成一个大的结果矩阵，再做线性变换，变换为整个模块的输出。所以你看到在解码器的两个模块里面，多头注意力是所有神经元都参与的计算，但是在稀疏层这里，就只有一部分参加运算了。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">动态路由：FFN 输出 Softmax 表示每个专家的选中概率</h3>
+            <p class="t-para" data-t="176"><button class="time t-seek" aria-label="从 2:56 开始播放">2:56</button><span>那么最关键的问题来了，到底谁来决定这个token到底走哪个专家呢？MoE引入一个关键的模块叫做router路由器。它本身也是一层很小的FFN，再接上Softmax，输入是token向量，然后输出是E个数，相当于给每个专家一个概率。概率越高，代表router认为这个专家越适合处理当前这个token。比如说一个token进来，router给四个专家打完分得到了四个数。概率最大的是第一个专家，于是这个输入就被送入了一号专家网络进行推理，得到结果再乘上这个概率0.45作为结果输出。这一步概率加权非常关键。因为挑选专家用的是取最大值，这个动作本身没法求导，梯度无法传递。而乘上这个0.45之后，这个概率就出现在了输出的算式里，梯度就能顺着这个乘法回流到router的参数里面，告诉它这次挑得好还是不好。</span></p>
+            <p class="t-para" data-t="227"><button class="time t-seek" aria-label="从 3:47 开始播放">3:47</button><span>对应到矩阵运算上，假设输入是n×d的矩阵，那么router的输出就是一个n×E的矩阵，再对于每一行取softmax。这里我们把FFN用一个d×E的矩阵代替，只是为了理解方便，真实的FFN不能用矩阵表示，因为中间还有激活函数，整个FFN的效果是非线性变换。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">前向计算：每个 token 向量被分配到不同的专家 FFN，算完再合并</h3>
+            <p class="t-para" data-t="246"><button class="time t-seek" aria-label="从 4:06 开始播放">4:06</button><span>我们看看MoE模型一次完整的前向计算是怎么做的。第一步输入是6个token的6×3矩阵，每个token配了一个颜色，好跟踪它们在运算里的流向。第二步路由打分，输出得到一个6×4的矩阵，每行对应token对于四个专家的选择概率，概率最大那一格被高亮成了对应专家的颜色，比如说t1最高的是0.62，对应在二号专家，t2最高的是0.7，对应一号专家。第三步是重点，分发Dispatch。按照刚才选中的专家，把6个token分成了四堆，t2和t5被拿出来组成了一个新的矩阵，因为它们都被路由到了一号专家，同理t1、t4、t6也被重排成了一个单独的矩阵，作为二号专家的输入，这里注意三号专家一个token都没分配到，所以输入为空。接下来是专家网络计算再加权。每个专家对于自己的输入矩阵做一次FFN，结果再乘上每个token被路由过来时对应的概率。最后一步是合并Combine，把所有专家加权完的输出按照token原来的顺序重新组织起来，每个位置对应的还是原来token的结果。</span></p>
+            <p class="t-para" data-t="310"><button class="time t-seek" aria-label="从 5:10 开始播放">5:10</button><span>整个过程看下来，你是不是发现，这个分发和合并的过程是不是有点像分布式计算里的MapReduce？其实就跟Attention计算里面QKV借鉴信息检索Information Retrieval一样，整个大模型的技术栈里到处都是各种经典算法的影子。然后这里我们要注意一个现象，就是每个专家分到的几个token，是完全由数据决定的，天然就不相等，甚至可以是零，这里就涉及到MoE模型的一个非常重要的问题，就是负载均衡Load Balance，我们马上就会提到。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">Top-K 路由：选中的多个专家各算一遍，再按权重加起来</h3>
+            <p class="t-para" data-t="339"><button class="time t-seek" aria-label="从 5:39 开始播放">5:39</button><span>Router有一个潜在的问题，就是如果输入只能通过一个专家，那么模型的表达能力会很受限，比如说当几个专家打分都很接近的时候，很小的路由分数的差距就可能导致完全不同的计算路径，很容易出现训练不稳定和刚才提到的负载均衡的问题，所以现实中的模型都会选择不止一个专家，比如说选择得分前K大的。最新的DeepSeek-V4专家总数384个，每次会选中6个进行计算，而Kimi-K3是从896个专家里面选16个。所以能看到参数越大的模型也越稀疏。</span></p>
+            <p class="t-para" data-t="375"><button class="time t-seek" aria-label="从 6:15 开始播放">6:15</button><span>Top-K路由计算的过程其实改变不大，稍微变化的就是选出前K大的专家之后，它们的权重会做一次归一化。比如说左边这个例子，最高的两个专家的概率分别是0.45和0.31，那么在合并之前，0.45 / 0.76 = 0.59，0.31 / 0.76 = 0.41，然后用这个归一化的概率再加权两个专家的输出，才最终得到输出。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">负载均衡：激活的专家应该尽量多样、平均</h3>
+            <p class="t-para" data-t="403"><button class="time t-seek" aria-label="从 6:43 开始播放">6:43</button><span>在之前演示前向计算的时候，我们看到不同的专家分到的计算量也不一样，如果一个专家没被选中，那么它就一点梯度都拿不到，于是就会出现一种情况。训练一开始Router是随机初始化的，某个专家碰巧多分到了一点token，它就多拿到一点梯度，参数被更新得更好一些，下一步router就更愿意选它，于是又多分到一点token，所以Router会逐渐把token分配给少数几个专家，而剩下的几个专家因为没有被选择，几乎没被训练过。我们想尽量避免这种情况，让每个专家分到的token差不多，让所有的网络都能尽可能被训练到。这就是MoE架构中的负载均衡，尽量避免整个网络对于少数几个专家的过拟合。</span></p>
+            <p class="t-para" data-t="446"><button class="time t-seek" aria-label="从 7:26 开始播放">7:26</button><span>为了解决这个问题，我们引入了Auxiliary Loss辅助损失这个概念。它是两个量P_i和f_i的乘积。P_i是输入的若干个token里面，Router给专家概率的平均值。比如看到左边这种不均衡的路由的时候，P_1 = 0.58就相当于这四个分布里面第一个概率的平均值。所以我们看到通过P_i，Router给专家一的概率就是最大的，其他几个专家都很低，而右边比较平均的这个路由的情况下，P_i的统计结果就是每个专家得到的平均概率都在1/4 = 0.25上下浮动。然后f_i的定义是，Router在这批token里面真实地选择了第i个专家的频率，代表这个专家实际收到多少流量。比如说左边这个情况，即使一号专家的平均概率只有0.58，但是相对于其他的专家，每个token它一直都是最大的，所以Router每次都选它，实际它的流量就是100%，也就是1，一个专家吃掉了全部流量；右边是四个0.25，它代表每个专家都被选择过了一次。</span></p>
+            <p class="t-para" data-t="517"><button class="time t-seek" aria-label="从 8:37 开始播放">8:37</button><span>那么辅助损失的定义就是alpha乘E，再对所有专家的P_i和f_i的乘积求和。比如说左边的这个2.33，假设我们忽略alpha好吧，那么就只需要对第一个专家计算，1 * 0.58 * 4 = 2.33了。右边也很好理解，因为这个f_i都是0.25对吧，它乘以4 = 1了，那么我们对所有的P_i求和，总和也是1对不对，所以在负载均衡的情况下，辅助损失最小就是1。所以通过把辅助损失加到总的损失函数里面，在训练过程中每个专家得到的token就会慢慢地趋向均衡。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">总结：加参数是加专家的份数</h3>
+            <p class="t-para" data-t="558"><button class="time t-seek" aria-label="从 9:18 开始播放">9:18</button><span>所以回到开头那个问题。稠密模型想加参数只能把FFN加宽，加宽多少每个token就得多算多少；而MoE是把FFN复制成更多份，专家的个数可以变得非常大，但是每个token激活的个数却不用跟着涨。于是参数量和运算量这两件事就此分开了，参数翻几十倍，而训练和推理的时间几乎可以不变，靠的就是这一点。</span></p>
+          </section>
+          <p class="t-note">根据视频字幕整理</p>
         </div>
       </div></div>
       <div class="info">

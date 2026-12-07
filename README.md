@@ -17,6 +17,7 @@
   - `sitemap.xml`。
 - `assets/watch.css`、`assets/watch.js`：视频页的样式和播放器交互。
 - `assets/site.css`、`assets/theme.js`：首页和视频页共用的配色和顶栏。顶栏照抄博客 zhangchitc.com 的样式和菜单，深浅色和博客共用同一个设置，在哪边切换，另一边也跟着变。
+- `NNN_topic/transcript.md`：视频页的文字稿，用法见下面「生成文字稿」。
 - `assets/nav.js`：slides 页右下角的跨期导航（全部视频 / 上一期 / 下一期 / 看视频 / Blog）。「看视频」从当前这一页对应的时间开始播。`?tab=N` 直接打开第 N 页。
 - `tools/chapters.py`：从成片推算每个 tab 在视频里的起始时间。
 - `thumbs-tight/NNN.jpg`：slides 截图。视频上线前首页用它做封面。
@@ -55,6 +56,21 @@ uv run tools/chapters.py ~/content/NNN_topic/NNN_topic.mp4 .playwright-cli/tabsN
 - 讲完后面的页又回到前面某一页（常见于结尾总结），会输出成离开 deck 的段落。
 
 加 `--scores 文件路径` 可以把逐帧匹配分数缓存下来，之后调参数或重新分段不用再跑一遍匹配。没有 tab 的演示页（比如 070 的整页结构图）不适用这个方法，章节按口播段落从画面切换处手动定。
+
+## 生成文字稿
+
+视频页的「文字稿」来自 `<期目录>/transcript.md`，以视频里实际说的为准：
+
+1. 在剪映里导出字幕：导出 → 勾选「字幕导出」，格式 SRT（可以不导视频）。
+2. 和口播稿对齐出草稿：
+
+   ```bash
+   uv run tools/transcript.py ~/Downloads/NNN_topic.srt ~/content/NNN_topic/script.md /tmp/NNN-draft.md
+   ```
+
+   两边一致的地方用口播稿的写法和标点，同音字差异按口播稿，其余按字幕。同时生成 `/tmp/NNN-draft.md.review.txt`，列出每处「稿子写的 → 实际说的」。
+3. 通读草稿再保存成 `NNN_topic/transcript.md`：给临场多说的话理顺标点，改错别字，统一符号写法。字幕偶尔会漏一句（对应时间有声音却没有字幕），对照口播稿补上。
+4. 每段开头的 `[分:秒]` 决定它落在哪一章。跑 `node tools/build.mjs` 时，如果某章没有分到段落会给出提示。字幕的时间比画面推算的章节起点更准，差一两秒的可以把章节起点改成那一段的开始时间。
 
 ## 录屏
 

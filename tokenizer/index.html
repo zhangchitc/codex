@@ -37,15 +37,15 @@
       "@type": "Clip",
       "name": "开场",
       "startOffset": 0,
-      "endOffset": 28,
+      "endOffset": 27,
       "url": "https://zhangchitc.com/codex/tokenizer/?t=0"
     },
     {
       "@type": "Clip",
       "name": "什么是 tokenizer",
-      "startOffset": 28,
+      "startOffset": 27,
       "endOffset": 65,
-      "url": "https://zhangchitc.com/codex/tokenizer/?t=28"
+      "url": "https://zhangchitc.com/codex/tokenizer/?t=27"
     },
     {
       "@type": "Clip",
@@ -79,15 +79,15 @@
       "@type": "Clip",
       "name": "Byte Pair Encoding：不断合并经常一起出现的字符",
       "startOffset": 362,
-      "endOffset": 461,
+      "endOffset": 460,
       "url": "https://zhangchitc.com/codex/tokenizer/?t=362"
     },
     {
       "@type": "Clip",
       "name": "小 tips：tokenizer 和模型是绑定的",
-      "startOffset": 461,
+      "startOffset": 460,
       "endOffset": 488,
-      "url": "https://zhangchitc.com/codex/tokenizer/?t=461"
+      "url": "https://zhangchitc.com/codex/tokenizer/?t=460"
     }
   ]
 }
@@ -130,15 +130,18 @@
         </div>
       </div>
       <div class="rail-wrap"><div class="rail">
-        <h2 class="rail-head">章节</h2>
-        <div class="rail-list">
+        <div class="rail-head rail-tabs" role="tablist">
+          <button class="rail-tab" role="tab" id="tab-chapters" aria-controls="rail-chapters" aria-selected="true">章节</button>
+          <button class="rail-tab" role="tab" id="tab-transcript" aria-controls="rail-transcript" aria-selected="false">文字稿</button>
+        </div>
+        <div class="rail-list" id="rail-chapters" role="tabpanel" aria-labelledby="tab-chapters">
           <button class="chapter">
             <span class="time">0:00</span>
             <span class="name">开场</span>
             <span class="bar"><i></i></span>
           </button>
           <button class="chapter">
-            <span class="time">0:28</span>
+            <span class="time">0:27</span>
             <span class="name">什么是 tokenizer</span>
             <span class="bar"><i></i></span>
           </button>
@@ -168,10 +171,51 @@
             <span class="bar"><i></i></span>
           </button>
           <button class="chapter">
-            <span class="time">7:41</span>
+            <span class="time">7:40</span>
             <span class="name">小 tips：tokenizer 和模型是绑定的</span>
             <span class="bar"><i></i></span>
           </button>
+        </div>
+        <div class="rail-list rail-transcript" id="rail-transcript" role="tabpanel" aria-labelledby="tab-transcript" hidden>
+          <section>
+            <h3 class="t-chapter">开场</h3>
+            <p class="t-para" data-t="0"><button class="time t-seek" aria-label="从 0:00 开始播放">0:00</button><span>我们平时聊AI大模型的时候，出现频率最高的词可能就是token了：这个模型上下文有多少token，这次请求烧了多少token，大家天天都在说token，但token到底是什么呢？它是一个字符吗？还是一个英文单词？为什么同样是一句话，有时候算出来的token数和我们肉眼看到的字数完全对不上？这些问题不搞清楚，你看上下文的长度、API的成本、缓存命中的时候，其实都只是在看一堆数字而已。这次我们就来探究一下Codex里token究竟是什么。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">什么是 tokenizer</h3>
+            <p class="t-para" data-t="27"><button class="time t-seek" aria-label="从 0:27 开始播放">0:27</button><span>要知道token哪来的，我们先了解个概念叫tokenizer，它做的事情可以粗略理解成两步：第一步，把文本切成token。这个token可能是一个完整的词，也可能是一个字，甚至是一个标点或者emoji的一部分。比如说我的输入是“全民制作人们大家好”，你可以看到切出来以后，全民是一个token，制作是一个token，人和们分别是一个token，然后大家是一个token，好是一个token。那么第二步，它会把每个token映射成一个数字id。大模型是不会直接处理字符串的，它处理的就是这些token的id。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">先认识工具：OpenAI Tokenizer 页面</h3>
+            <p class="t-para" data-t="65"><button class="time t-seek" aria-label="从 1:05 开始播放">1:05</button><span>OpenAI官方提供了直观可以了解tokenizer的工具。你可以把任意一段文字粘进这个输入框，它就会把这段文字切成一个个token，比如说我们输入“全民制作人们大家好”，你可以看到，结果就和我们刚才讲解的例子一样对不对，它还用不同的颜色标出来。页面上你也能切到这个token id的视图，把每个token背后对应的那个数字也一并列出来。接下来我们就用这个工具，去分析一段真实的Codex对话，看看文字和token之间是如何转化的。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">Trace 证据：可见文本 token，再加消息结构 token</h3>
+            <p class="t-para" data-t="92"><button class="time t-seek" aria-label="从 1:32 开始播放">1:32</button><span>在Codex里我们输入hello、fine、thank you，我们看看背后的请求长什么样。第一条请求里，GPT-5.5它回复了我们“Hello. What would you like to work on in the Codex repo?”然后我们把它全部复制下来，然后粘贴进刚才我们说的tokenizer工具里面，我们看看，你看Codex它把它分成了15个token对不对。那我们回来看一下这个usage里面统计数据，这里显示的是output_tokens是19。哎，发现我们的15和19是不是差了4对不对？不用急，我们先往下看。</span></p>
+            <p class="t-para" data-t="127"><button class="time t-seek" aria-label="从 2:07 开始播放">2:07</button><span>我们看下第二条请求，GPT-5.5的回复是“Got it. I’m here when you’re ready.”我们同样把它复制下来，看看tokenizer的输出，我们看到tokenizer把它切成了11个token对不对，我们回来看一下统计，这里output_tokens显示15。哎，是不是发现11和15同样是差了4，对吧，很神奇。第三条的结果是“You’re welcome.”，同样复制，tokenizer的输出一共是4个token，我们再回来看一下，模型给出的统计是8个token，你发现依旧是差4。</span></p>
+            <p class="t-para" data-t="164"><button class="time t-seek" aria-label="从 2:44 开始播放">2:44</button><span>这下你是不是就能完全理解统计信息里面的output_tokens是怎么来的了：模型的输出本身就是一个一个token计数的，但是我们只能看到它转化成文本的输出，当我们把输出的文本经过tokenizer工具统计以后，再加上4的系统开销，那么就是output_tokens。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">Tokenizer 在大模型推理过程中的位置</h3>
+            <p class="t-para" data-t="180"><button class="time t-seek" aria-label="从 3:00 开始播放">3:00</button><span>我们把tokenizer放回整个Transformer的推理链路里，它的作用就很清晰了：开始的这一段叫做encoding编码，tokenizer会把输入的文字转化成一段token ids，但token ids其实还不能作为输入直接喂给Transformer，因为token ids还要被转化为embedding才能被放进Transformer开始推理。因为token id它本身只是个编号，不带任何意义；embeddings会把每个token的id变成高维的、包含语义信息的连续向量，用来表示这个词的意思，意思越接近的词，这个向量也越接近，Transformer真正输入的就是这些向量。这一段没有听懂也没有关系，之后我会专门做视频来讲解一下embedding是什么。</span></p>
+            <p class="t-para" data-t="218"><button class="time t-seek" aria-label="从 3:38 开始播放">3:38</button><span>整个推理过程完成以后，模型会预测后面的所有输出直到结束。模型输出的东西就是一连串的token ids，然后tokenizer的任务就是把这些输出的token id还原成我们能直接读懂的输出文字返回给用户。这个过程就叫Decoding解码。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">Tokenizer 靠一张词表 Vocabulary 工作</h3>
+            <p class="t-para" data-t="235"><button class="time t-seek" aria-label="从 3:55 开始播放">3:55</button><span>那tokenizer为什么能把任意的文本都切出来呢？它靠的是这个vocabulary词表。模型认识的并不是世界上所有的字符串，而是一张有限的词表，tokenizer的任务，就是把任意一段文本，拼成这张词表里已有的token的组合。所以词表怎么设计，直接决定了tokenizer好不好用。</span></p>
+            <p class="t-para" data-t="252"><button class="time t-seek" aria-label="从 4:12 开始播放">4:12</button><span>设计词表最传统的路线有两条。第一条叫做word-based，基于单词。英文就直接按照空格和标点切，比如说I love you切出来就是I、love、you三个token。它的好处很直接：就是每个token就是一个完整的词，语义是完整的；而且一句话有几个词就几个token，序列比较短，大模型计算Attention很快。但是它有一个致命伤，叫做OOV，Out of Vocabulary，遇到词表里没有的新词就傻眼了，只能标成一个叫[UNK]的token，也就是unknown未知token，这个词的信息就被丢掉了。所以为了尽量避免遇到[UNK] token，你就得把各种时态、单复数、派生词全部塞进词表里，结果词表轻松涨到几十万甚至上百万，计算embedding会特别吃显存。</span></p>
+            <p class="t-para" data-t="302"><button class="time t-seek" aria-label="从 5:02 开始播放">5:02</button><span>既然按单词切token有这样的问题，那么另一种就是用字符来切分，这就是第二条路线，character-based。英文一共就26个字母，加上大小写和标点也才100多个；中文常用的也就几千个汉字。好处就是词表极小，几乎不占显存；而且再离谱的新词、错别字，拆到字符总能拼出来对不对，所以它的覆盖率是100%的，彻底没有了这个[UNK] token。但它代价一样极端：就是序列爆炸。本来unpredictable一个token就够了，但是按字符切就成了u、n、p、r一路下去13个token。而Transformer它的计算量是随着序列长度的平方增长的，序列一长，训练和推理都被拖慢了。更别说单个字母它是没有任何语义的，本来p、r、ed什么都不是，模型得花额外的参数去学“哪几个字母拼在一起才有意义”，所以学习的成本反而更高。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">Byte Pair Encoding：不断合并经常一起出现的字符</h3>
+            <p class="t-para" data-t="362"><button class="time t-seek" aria-label="从 6:02 开始播放">6:02</button><span>所以这两种方法，一种词表太大、还老遇到未知token；一种序列太长、每个token没有语义，都太极端了。所以真正主流的tokenizer结合了前面两种方法：比如说高频的常见词，会整个保留成一个token；但是罕见的新词，就拆成更小的片段，比如说unpredictable就会拆成un、predict还有able 3个token。所以token它可能是一个完整的词，也可能是一个词根，甚至是更小的字节级的片段。这套折中的办法，就是现在大模型都在用的subword子词算法。而OpenAI用的切词工具tiktoken，背后就是最经典的一种subword算法——BPE，全名叫Byte Pair Encoding，字节配对编码。</span></p>
+            <p class="t-para" data-t="402"><button class="time t-seek" aria-label="从 6:42 开始播放">6:42</button><span>BPE你可以理解成一个“把小token合并成大token”的贪心算法，分成训练和推理两个阶段。在训练阶段，我们先把语料打成一个一个字符作为token，我们再数一数到底哪两个字符最常挨在一起，我们就把这一对合并成一个更大的token加进词表里，然后合并完我们接着数、接着合并，重复很多轮，所以那些天天一起出现的高频组合，就一层层长成了半个词、甚至一个完整的词，而每次合并的先后顺序，都被老老实实地记进一张规则表。推理阶段的时候，我们就拿着这张规则表去套任何现在的文本：同样也是先把它打成一个一个字符，再严格按照这个规则表里的顺序，一步步重放这些合并。所以你可以想象，那些在训练文本里高频出现的词根，比如说un、able、ing这样的部分，都会被算法自动识别挑出来变成一个词根，而出现很少的新词，即便识别不出来，也能被多个字符表示，这就是BPE在“词表的大小”和“未知词覆盖”之间找到了平衡。</span></p>
+          </section>
+          <section>
+            <h3 class="t-chapter">小 tips：tokenizer 和模型是绑定的</h3>
+            <p class="t-para" data-t="460"><button class="time t-seek" aria-label="从 7:40 开始播放">7:40</button><span>在真正的工程实践里，我们会先在语料上训练tokenizer、把词表定死，然后大模型再配着这套固定的词表去训练。所以tokenizer和模型是绑定的一对。这也解释了一件事情，就是不同的模型，往往配的是不同的tokenizer，词表大小和切法都不一样。所以同样一段话，我们会发现Codex和Claude Code算出来的token数会不一样。OpenAI把他们用的这个tokenizer tiktoken开源了，有兴趣的同学可以去他们的GitHub看看技术细节。</span></p>
+          </section>
+          <p class="t-note">根据视频字幕整理</p>
         </div>
       </div></div>
       <div class="info">
