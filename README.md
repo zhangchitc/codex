@@ -12,9 +12,11 @@
 - `assets/episodes.js`：全站唯一的期数清单（slug、标题、描述、标签、slides 路径、YouTube ID、发布时间、时长、英文文章、章节）。
 - `tools/build.mjs`：从 `episodes.js` 生成下面这些静态页面，改完 `episodes.js` 跑一次 `node tools/build.mjs`。
   - `<slug>/index.html`：每期的视频页，网址是 `/codex/<slug>/`（比如 `/codex/rope/`）。左边是 YouTube 播放器（按成片比例显示，控制栏在画面下方），右边是章节（随播放高亮，点击跳转），下面一行一期列出 4 个更多视频。`?t=秒数` 从指定时间开始播。页面带独立的 title、描述、canonical、分享卡片和 VideoObject 结构化数据（章节写成 Clip）。
-  - `index.html` 里 `build:episodes` 标记之间的期数列表：最新一期放在顶部大卡，往期从新到旧。标记以外的部分可以手改。
+  - `index.html` 里 `build:episodes` 标记之间的期数列表：最新一期放在顶部大卡，往期从新到旧。
+  - `index.html` 里 `build:header` 标记之间的顶栏。标记以外的部分可以手改。
   - `sitemap.xml`。
 - `assets/watch.css`、`assets/watch.js`：视频页的样式和播放器交互。
+- `assets/site.css`、`assets/theme.js`：首页和视频页共用的配色和顶栏。顶栏照抄博客 zhangchitc.com 的样式和菜单，深浅色和博客共用同一个设置，在哪边切换，另一边也跟着变。
 - `assets/nav.js`：slides 页右下角的跨期导航（全部视频 / 上一期 / 下一期 / 看视频 / Blog）。「看视频」从当前这一页对应的时间开始播。`?tab=N` 直接打开第 N 页。
 - `tools/chapters.py`：从成片推算每个 tab 在视频里的起始时间。
 - `thumbs-tight/NNN.jpg`：slides 截图。视频上线前首页用它做封面。

@@ -8,6 +8,7 @@
 - `assets/episodes.js`：全站唯一的期数清单，包括每期的 slug、描述和章节时间点。
 - `tools/build.mjs`：从 `episodes.js` 生成每期的视频页 `<slug>/index.html`、`index.html` 的期数列表和 `sitemap.xml`。
 - `assets/watch.css`、`assets/watch.js`：视频页的样式和播放器交互。
+- `assets/site.css`、`assets/theme.js`：首页和视频页共用的配色变量、顶栏和深浅色切换。
 - `assets/nav.js`：slides 页的跨期导航，支持 `?tab=N` 打开指定页。
 - `tools/chapters.py`：从成片推算章节时间点，用法见 README「生成章节」。
 - `thumbs-tight/NNN.jpg`：slides 截图，视频上线前做首页封面。
@@ -16,7 +17,9 @@
 
 - HTML slides 优先保持单文件自包含；必要素材放在同一期目录下。唯一的共享依赖是 `assets/nav.js`。
 - 可见文案使用清晰中文短句。
-- 新增、重命名或删除期数时，同步更新 `assets/episodes.js`，然后跑 `node tools/build.mjs`。不要手改 `<slug>/index.html`、`sitemap.xml` 和 `index.html` 里 `build:episodes` 标记之间的列表，它们都是生成的。
+- 新增、重命名或删除期数时，同步更新 `assets/episodes.js`，然后跑 `node tools/build.mjs`。不要手改 `<slug>/index.html`、`sitemap.xml` 和 `index.html` 里 `build:header`、`build:episodes` 标记之间的内容，它们都是生成的。
+- 顶栏的菜单（`tools/build.mjs` 的 `BLOG_MENU`）照抄博客仓库 `hugo.toml` 的 `[menu]`，两边一起改。
+- 首页和视频页的颜色用 `assets/site.css` 里的变量，别写死色值，不然深色模式会漏。
 - 新增期数必须追加到 `assets/episodes.js` 数组最末尾。首页会倒序显示，末尾那一期自动成为顶部的「最新一期」。
 - 视频页的网址用英文 slug（`/codex/<slug>/`），不带期号；有英文文章时和博客的 slug 保持一致。
 - 每个 slides 页在 `</body>` 前引用 `<script src="../assets/nav.js"></script>`。

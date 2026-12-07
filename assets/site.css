@@ -1,0 +1,94 @@
+/* 首页和视频页共用：配色变量，以及和博客 zhangchitc.com（Hugo PaperMod）一样的顶栏。
+   深浅色由 assets/theme.js 设在 <html data-theme>，暗色取 PaperMod 的暗色配色，和博客切换时颜色接得上 */
+:root {
+  --bg: #f7f5ef;
+  --text: #111;
+  --muted: #756f66;
+  --faint: #98886e;
+  --line: #ded9ce;
+  --line-soft: #e8e3d9;
+  --surface: #fff;
+  --surface-hover: #f7f5ef;
+  --surface-active: #f1eee7;
+  --row-hover: rgba(255,255,255,.7);
+  --strong-bg: #111;
+  --strong-fg: #fff;
+  --strong-hover: #2a2a2a;
+  --shadow: rgba(44,42,39,.12);
+  --red: #e62117;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: rgb(29,30,32);
+  --text: rgb(218,218,219);
+  --muted: rgb(155,156,157);
+  --faint: rgb(128,129,131);
+  --line: rgb(65,66,68);
+  --line-soft: rgb(51,51,51);
+  --surface: rgb(46,46,51);
+  --surface-hover: rgb(55,56,62);
+  --surface-active: rgb(55,56,62);
+  --row-hover: rgba(255,255,255,.04);
+  --strong-bg: rgb(218,218,219);
+  --strong-fg: rgb(29,30,32);
+  --strong-hover: #fff;
+  --shadow: rgba(0,0,0,.3);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
+}
+
+/* 顶栏：尺寸、字号照抄 PaperMod 的 header.css，从博客点过来时 logo 和菜单不跳位置 */
+.header {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+  --gap: 24px;
+}
+.header-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  max-width: calc(1024px + var(--gap) * 2);
+  margin: auto;
+  line-height: 60px;
+  padding: 0 var(--gap);
+  column-gap: var(--gap);
+}
+.header-nav a { display: block; color: var(--text); text-decoration: none; }
+.header .logo, .header .menu { display: flex; }
+.header .logo { align-items: center; column-gap: .55rem; flex-wrap: wrap; }
+.header .logo a { font-size: 24px; font-weight: 700; }
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  align-self: stretch;
+  padding: 0 .4rem;
+  border: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+[data-theme="dark"] .theme-toggle .moon, [data-theme="light"] .theme-toggle .sun { display: none; }
+:root:not([data-theme]) .theme-toggle { display: none; }
+.header .menu {
+  list-style: none;
+  word-break: keep-all;
+  overflow-x: auto;
+  white-space: nowrap;
+  column-gap: var(--gap);
+}
+.header .menu a { font-size: 16px; }
+.header .menu .active {
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: .3rem;
+  text-decoration-thickness: 2px;
+}
+@media (max-width: 768px) {
+  .header { --gap: 14px; }
+}

@@ -4,18 +4,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Continuous Batching如何实现高并发推理 · Codex 工作原理</title>
+<title>Continuous Batching如何实现高并发推理 | Chi's Blog</title>
 <meta name="description" content="Continuous Batching 如何支撑大模型的高并发推理：从朴素批处理的空转讲起，看调度器每轮怎么换下结束的请求、补上新请求，以及 Ragged Batching 和 cu_seqlens 怎么让 Attention 按请求分块计算。">
 <link rel="canonical" href="https://zhangchitc.com/codex/continuous-batching/">
 <meta property="og:type" content="video.other">
-<meta property="og:site_name" content="Codex 工作原理">
+<meta property="og:site_name" content="Chi's Blog">
 <meta property="og:title" content="Continuous Batching如何实现高并发推理">
 <meta property="og:description" content="Continuous Batching 如何支撑大模型的高并发推理：从朴素批处理的空转讲起，看调度器每轮怎么换下结束的请求、补上新请求，以及 Ragged Batching 和 cu_seqlens 怎么让 Attention 按请求分块计算。">
 <meta property="og:url" content="https://zhangchitc.com/codex/continuous-batching/">
 <meta property="og:image" content="https://i.ytimg.com/vi/-aPRPVhuJO4/maxresdefault.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23111'/%3E%3Cpath d='M12.5 9.8v12.4a1 1 0 0 0 1.5.9l10-6.2a1 1 0 0 0 0-1.8l-10-6.2a1 1 0 0 0-1.5.9z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/site.css">
 <link rel="stylesheet" href="../assets/watch.css">
+<script src="../assets/theme.js"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -85,11 +87,17 @@
 </script>
 </head>
 <body data-ep="084">
+  <header class="header">
+    <nav class="header-nav">
+      <div class="logo">
+        <a href="https://zhangchitc.com/" accesskey="h">Chi's Blog</a>
+        <button id="theme-toggle" class="theme-toggle" accesskey="t" aria-label="切换深色 / 浅色"><svg class="moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><svg class="sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg></button>
+      </div>
+      <ul class="menu"><li><a href="https://zhangchitc.com/posts/">Posts</a></li><li><a href="../"><span class="active">Videos</span></a></li><li><a href="https://zhangchitc.com/archives/">Archive</a></li><li><a href="https://zhangchitc.com/tags/">Tags</a></li><li><a href="https://zhangchitc.com/about/">About</a></li></ul>
+    </nav>
+  </header>
+  <main class="page">
   <div class="container" style="--ar: 1.4">
-    <div class="topbar">
-      <a href="../">← 全部视频</a>
-      <a class="brand" href="../">Codex 工作原理</a>
-    </div>
     <div class="stage">
       <div class="player-area">
         <div class="player">
@@ -162,7 +170,7 @@
         <div class="actions">
           <a class="btn primary yt" id="yt-btn" href="https://www.youtube.com/watch?v=-aPRPVhuJO4" target="_blank" rel="noopener"><span class="yt-dot"><svg width="9" height="10" viewBox="0 0 9 10" fill="#fff" aria-hidden="true"><path d="M0 0.8v8.4a.8.8 0 0 0 1.2.7l7.2-4.2a.8.8 0 0 0 0-1.4L1.2.1A.8.8 0 0 0 0 .8z"/></svg></span>在 YouTube 打开 ↗</a>
           <a class="btn" id="slides-btn" href="../084_continuous_batching/visual.html">交互 Slides<small id="slides-tab"></small></a>
-          <a class="btn" href="https://zhangchitc.com/posts/continuous-batching/" target="_blank" rel="noopener">Blog Post ↗</a>
+          <a class="btn" href="https://zhangchitc.com/posts/continuous-batching/">Blog Post</a>
         </div>
       </div>
       <section class="more">
@@ -216,6 +224,7 @@
       </section>
     </div>
   </div>
+  </main>
 <script src="../assets/episodes.js"></script>
 <script src="../assets/watch.js"></script>
 </body>

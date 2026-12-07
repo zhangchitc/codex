@@ -1,6 +1,6 @@
 // 从 assets/episodes.js 生成静态页面，改完 episodes.js 跑一次：node tools/build.mjs
 // - <slug>/index.html：每期的视频页，带独立的 title、描述、canonical、分享卡片和 VideoObject 结构化数据
-// - index.html 里 build:episodes 标记之间的期数列表
+// - index.html 里 build:header 和 build:episodes 标记之间的顶栏、期数列表
 // - sitemap.xml
 // 页面内容都是静态 HTML，搜索引擎和分享卡片不用执行 JS 就能读到；播放器交互在 assets/watch.js。
 import fs from 'node:fs';
@@ -24,6 +24,30 @@ const FAVICON = `<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://
 const PLAY_PATH = '<path d="M0 0.8v8.4a.8.8 0 0 0 1.2.7l7.2-4.2a.8.8 0 0 0 0-1.4L1.2.1A.8.8 0 0 0 0 .8z"/>';
 const PLAY_SM = `<svg width="9" height="10" viewBox="0 0 9 10" fill="#fff" aria-hidden="true">${PLAY_PATH}</svg>`;
 const BIG_PLAY = `<svg width="30" height="33" viewBox="0 0 9 10" fill="#fff" aria-hidden="true">${PLAY_PATH}</svg>`;
+
+// 和博客 zhangchitc.com 一样的顶栏（PaperMod 的 header）。菜单照抄博客 hugo.toml 的 [menu]，两边一起改；
+// 本站对应 Videos，null 表示指向本站首页
+const BLOG_NAME = "Chi's Blog";
+const BLOG_MENU = [['Posts', 'posts/'], ['Videos', null], ['Archive', 'archives/'], ['Tags', 'tags/'], ['About', 'about/']];
+const MOON = '<svg class="moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+const SUN = '<svg class="sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>';
+
+// home：从当前页回到本站首页的相对路径
+function siteHeader(home) {
+  const items = BLOG_MENU.map(([name, p]) => p
+    ? `<li><a href="${site.blog}${p}">${name}</a></li>`
+    : `<li><a href="${home}"><span class="active">${name}</span></a></li>`).join('');
+  return `
+  <header class="header">
+    <nav class="header-nav">
+      <div class="logo">
+        <a href="${site.blog}" accesskey="h">${esc(BLOG_NAME)}</a>
+        <button id="theme-toggle" class="theme-toggle" accesskey="t" aria-label="切换深色 / 浅色">${MOON}${SUN}</button>
+      </div>
+      <ul class="menu">${items}</ul>
+    </nav>
+  </header>`;
+}
 
 // Google 视频结构化数据；章节写成 Clip，搜索结果里能出「关键时刻」
 function videoJsonLd(ep) {
@@ -116,25 +140,24 @@ ${GENERATED}
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>${esc(ep.title)} · ${esc(site.title)}</title>
+<title>${esc(ep.title)} | ${esc(BLOG_NAME)}</title>
 <meta name="description" content="${esc(ep.description)}">
 <link rel="canonical" href="${pageUrl(ep)}">
 <meta property="og:type" content="video.other">
-<meta property="og:site_name" content="${esc(site.title)}">
+<meta property="og:site_name" content="${esc(BLOG_NAME)}">
 <meta property="og:title" content="${esc(ep.title)}">
 <meta property="og:description" content="${esc(ep.description)}">
 <meta property="og:url" content="${pageUrl(ep)}">
 <meta property="og:image" content="${esc(cover(ep))}">
 <meta name="twitter:card" content="summary_large_image">
 ${FAVICON}
+<link rel="stylesheet" href="../assets/site.css">
 <link rel="stylesheet" href="../assets/watch.css">
+<script src="../assets/theme.js"></script>
 ${ep.youtube ? `<script type="application/ld+json">\n${videoJsonLd(ep)}\n</script>\n` : ''}</head>
-<body data-ep="${esc(ep.id)}">
+<body data-ep="${esc(ep.id)}">${siteHeader('../')}
+  <main class="page">
   <div class="container${chapters.length ? '' : ' solo'}" style="--ar: ${ar}">
-    <div class="topbar">
-      <a href="../">← 全部视频</a>
-      <a class="brand" href="../">${esc(site.title)}</a>
-    </div>
     <div class="stage">
       <div class="player-area">
         <div class="player">
@@ -150,7 +173,7 @@ ${ep.youtube ? `<script type="application/ld+json">\n${videoJsonLd(ep)}\n</scrip
         <div class="actions">
           ${ep.youtube ? `<a class="btn primary yt" id="yt-btn" href="https://www.youtube.com/watch?v=${esc(ep.youtube)}" target="_blank" rel="noopener"><span class="yt-dot">${PLAY_SM}</span>在 YouTube 打开 ↗</a>` : ''}
           <a class="btn" id="slides-btn" href="${esc(slidesStart)}">交互 Slides<small id="slides-tab"></small></a>
-          ${ep.article ? `<a class="btn" href="${esc(ep.article)}" target="_blank" rel="noopener">Blog Post ↗</a>` : ''}
+          ${ep.article ? `<a class="btn" href="${esc(ep.article)}">Blog Post</a>` : ''}
         </div>
       </div>
       <section class="more">
@@ -160,6 +183,7 @@ ${ep.youtube ? `<script type="application/ld+json">\n${videoJsonLd(ep)}\n</scrip
       </section>
     </div>
   </div>
+  </main>
 <script src="../assets/episodes.js"></script>
 <script src="../assets/watch.js"></script>
 </body>
@@ -183,7 +207,7 @@ function indexCard(ep, featured) {
           <div class="actions">
             ${ep.youtube ? `<a class="btn primary" href="${ep.slug}/"><span class="yt-dot">${PLAY_SM}</span>看视频</a>` : ''}
             <a class="btn" href="${esc(ep.slides)}">交互 Slides</a>
-            ${ep.article ? `<a class="btn" href="${esc(ep.article)}" target="_blank" rel="noopener">Blog Post ↗</a>` : ''}
+            ${ep.article ? `<a class="btn" href="${esc(ep.article)}">Blog Post</a>` : ''}
           </div>`;
   return featured
     ? `
@@ -237,12 +261,17 @@ list.forEach((ep, i) => {
   fs.writeFileSync(path.join(root, ep.slug, 'index.html'), episodePage(ep, i));
 });
 
-// 2. 首页列表
+// 2. 首页的顶栏和期数列表
+function fill(html, name, content) {
+  const marked = new RegExp(`(<!-- build:${name}[^>]*-->)[\\s\\S]*?(\\n\\s*<!-- \\/build:${name} -->)`);
+  if (!marked.test(html)) throw new Error(`index.html 里找不到 build:${name} 标记`);
+  return html.replace(marked, (_, a, b) => a + content + b);
+}
 const indexPath = path.join(root, 'index.html');
-const index = fs.readFileSync(indexPath, 'utf8');
-const marked = /(<!-- build:episodes[^>]*-->)[\s\S]*?(\n\s*<!-- \/build:episodes -->)/;
-if (!marked.test(index)) throw new Error('index.html 里找不到 build:episodes 标记');
-fs.writeFileSync(indexPath, index.replace(marked, (_, a, b) => a + indexList() + b));
+let index = fs.readFileSync(indexPath, 'utf8');
+index = fill(index, 'header', siteHeader('./'));
+index = fill(index, 'episodes', indexList());
+fs.writeFileSync(indexPath, index);
 
 // 3. sitemap
 fs.writeFileSync(path.join(root, 'sitemap.xml'), sitemap());

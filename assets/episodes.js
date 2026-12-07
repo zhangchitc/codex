@@ -6,7 +6,6 @@
 // - size：成片的宽高，视频页按它定播放器比例（ffprobe 可以查）
 // - chapters：每个 tab 在视频里的起始秒数，用 tools/chapters.py 从成片推算
 window.CODEX_SITE = {
-  title: 'Codex 工作原理',
   url: 'https://zhangchitc.com/codex/',
   youtube: 'https://www.youtube.com/@zhangchitc',
   blog: 'https://zhangchitc.com/',
