@@ -42,7 +42,13 @@ playwright-cli screenshot --filename .playwright-cli/tabsNNN/tab-1.png
 uv run tools/chapters.py ~/content/NNN_topic/NNN_topic.mp4 .playwright-cli/tabsNNN NNN_topic/visual.html
 ```
 
-把输出的 `chapters` 粘进 `assets/episodes.js` 对应那一期。某一段逐帧匹配一致率低于 80% 时，输出里会标出来，需要人工看一眼。
+把输出的 `chapters` 粘进 `assets/episodes.js` 对应那一期。几种需要人工看一眼的情况，输出里都会用注释标出来：
+
+- 某一段逐帧匹配一致率低于 80%。
+- 视频切到 deck 以外的画面（网页、终端、源码、trace）超过 15 秒，会单独输出一条 `title: '?'`，对照口播稿补标题。画面放大到很重复的图案（比如一大片色块网格）时也可能匹配不上、被误判成这种段落，并回所在那一页即可。
+- 讲完后面的页又回到前面某一页（常见于结尾总结），会输出成离开 deck 的段落。
+
+加 `--scores 文件路径` 可以把逐帧匹配分数缓存下来，之后调参数或重新分段不用再跑一遍匹配。没有 tab 的演示页（比如 070 的整页结构图）不适用这个方法，章节按口播段落从画面切换处手动定。
 
 ## 录屏
 
