@@ -1,8 +1,8 @@
-# codex
+# videos
 
 「Codex 工作原理」和「大语言模型基础」系列视频的 HTML slides 仓库。
 
-在线浏览：https://zhangchitc.com/codex/
+在线浏览：https://zhangchitc.com/videos/
 
 结构参考 `~/claude_code`：每期视频一个目录，根目录 `index.html` 作为列表首页，`thumbs-tight/` 存放首页缩略图。
 
@@ -11,7 +11,7 @@
 - `NNN_topic/`：每期视频一个文件夹，存放该期 HTML slides。
 - `assets/episodes.js`：全站唯一的期数清单（slug、标题、描述、标签、slides 路径、YouTube ID、发布时间、时长、英文文章、章节）。
 - `tools/build.mjs`：从 `episodes.js` 生成下面这些静态页面，改完 `episodes.js` 跑一次 `node tools/build.mjs`。
-  - `<slug>/index.html`：每期的视频页，网址是 `/codex/<slug>/`（比如 `/codex/rope/`）。左边是 YouTube 播放器（按成片比例显示，控制栏在画面下方），右边是章节（随播放高亮，点击跳转），下面一行一期列出 4 个更多视频。`?t=秒数` 从指定时间开始播。页面带独立的 title、描述、canonical、分享卡片和 VideoObject 结构化数据（章节写成 Clip）。
+  - `<slug>/index.html`：每期的视频页，网址是 `/videos/<slug>/`（比如 `/videos/rope/`，和博客文章 `/posts/rope/` 对应）。左边是 YouTube 播放器（按成片比例显示，控制栏在画面下方），右边是章节（随播放高亮，点击跳转），下面一行一期列出 4 个更多视频。`?t=秒数` 从指定时间开始播。页面带独立的 title、描述、canonical、分享卡片和 VideoObject 结构化数据（章节写成 Clip）。
   - `index.html` 里 `build:episodes` 标记之间的期数列表：最新一期放在顶部大卡，往期从新到旧。
   - `index.html` 里 `build:header` 标记之间的顶栏。标记以外的部分可以手改。
   - `sitemap.xml`。

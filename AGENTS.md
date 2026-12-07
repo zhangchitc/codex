@@ -22,7 +22,8 @@
 - 顶栏的菜单（`tools/build.mjs` 的 `BLOG_MENU`）照抄博客仓库 `hugo.toml` 的 `[menu]`，两边一起改。
 - 首页和视频页的颜色用 `assets/site.css` 里的变量，别写死色值，不然深色模式会漏。
 - 新增期数必须追加到 `assets/episodes.js` 数组最末尾。首页会倒序显示，末尾那一期自动成为顶部的「最新一期」。
-- 视频页的网址用英文 slug（`/codex/<slug>/`），不带期号；有英文文章时和博客的 slug 保持一致。
+- 视频页的网址用英文 slug（`/videos/<slug>/`），不带期号；有英文文章时和博客的 slug（`/posts/<slug>/`）保持一致。
+- 网站路径 `/videos/` 来自 GitHub 仓库名（GitHub Pages 项目站点），仓库改名会连带改掉所有网址。旧路径 `/codex/` 的跳转页放在博客仓库的 `static/codex/` 里。
 - 每个 slides 页在 `</body>` 前引用 `<script src="../assets/nav.js"></script>`。
 
 ## 视觉验证

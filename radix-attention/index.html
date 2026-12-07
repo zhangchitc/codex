@@ -6,12 +6,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SGLang的核心机制 RadixAttention | Chi's Blog</title>
 <meta name="description" content="SGLang 的核心机制 RadixAttention：用一棵 Radix Tree 管理 KV Cache，树上存的是显存槽位编号。拆解 TreeNode、插入时的节点分割、按最近访问时间淘汰叶子，以及前缀命中怎么省掉 prefill。">
-<link rel="canonical" href="https://zhangchitc.com/codex/radix-attention/">
+<link rel="canonical" href="https://zhangchitc.com/videos/radix-attention/">
 <meta property="og:type" content="video.other">
 <meta property="og:site_name" content="Chi's Blog">
 <meta property="og:title" content="SGLang的核心机制 RadixAttention">
 <meta property="og:description" content="SGLang 的核心机制 RadixAttention：用一棵 Radix Tree 管理 KV Cache，树上存的是显存槽位编号。拆解 TreeNode、插入时的节点分割、按最近访问时间淘汰叶子，以及前缀命中怎么省掉 prefill。">
-<meta property="og:url" content="https://zhangchitc.com/codex/radix-attention/">
+<meta property="og:url" content="https://zhangchitc.com/videos/radix-attention/">
 <meta property="og:image" content="https://i.ytimg.com/vi/TkOd3O-Uals/maxresdefault.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23111'/%3E%3Cpath d='M12.5 9.8v12.4a1 1 0 0 0 1.5.9l10-6.2a1 1 0 0 0 0-1.8l-10-6.2a1 1 0 0 0-1.5.9z' fill='%23fff'/%3E%3C/svg%3E">
@@ -30,7 +30,7 @@
   "uploadDate": "2026-09-26T05:42:21-07:00",
   "duration": "PT11M30S",
   "embedUrl": "https://www.youtube.com/embed/TkOd3O-Uals",
-  "url": "https://zhangchitc.com/codex/radix-attention/",
+  "url": "https://zhangchitc.com/videos/radix-attention/",
   "inLanguage": "zh-CN",
   "hasPart": [
     {
@@ -38,56 +38,56 @@
       "name": "开场",
       "startOffset": 0,
       "endOffset": 16,
-      "url": "https://zhangchitc.com/codex/radix-attention/?t=0"
+      "url": "https://zhangchitc.com/videos/radix-attention/?t=0"
     },
     {
       "@type": "Clip",
       "name": "Radix Tree：每条边代表一连串 token 的前缀树",
       "startOffset": 16,
       "endOffset": 97,
-      "url": "https://zhangchitc.com/codex/radix-attention/?t=16"
+      "url": "https://zhangchitc.com/videos/radix-attention/?t=16"
     },
     {
       "@type": "Clip",
       "name": "SGLang 先把物理显存切成固定小块：槽位",
       "startOffset": 97,
       "endOffset": 193,
-      "url": "https://zhangchitc.com/codex/radix-attention/?t=97"
+      "url": "https://zhangchitc.com/videos/radix-attention/?t=97"
     },
     {
       "@type": "Clip",
       "name": "核心数据结构：TreeNode",
       "startOffset": 193,
       "endOffset": 308,
-      "url": "https://zhangchitc.com/codex/radix-attention/?t=193"
+      "url": "https://zhangchitc.com/videos/radix-attention/?t=193"
     },
     {
       "@type": "Clip",
       "name": "插入节点：遍历树 + 分割节点",
       "startOffset": 308,
       "endOffset": 410,
-      "url": "https://zhangchitc.com/codex/radix-attention/?t=308"
+      "url": "https://zhangchitc.com/videos/radix-attention/?t=308"
     },
     {
       "@type": "Clip",
       "name": "淘汰节点：每次选访问时间最早的叶子节点",
       "startOffset": 410,
       "endOffset": 467,
-      "url": "https://zhangchitc.com/codex/radix-attention/?t=410"
+      "url": "https://zhangchitc.com/videos/radix-attention/?t=410"
     },
     {
       "@type": "Clip",
       "name": "三个请求先后进来：每一步数据结构怎么变",
       "startOffset": 467,
       "endOffset": 621,
-      "url": "https://zhangchitc.com/codex/radix-attention/?t=467"
+      "url": "https://zhangchitc.com/videos/radix-attention/?t=467"
     },
     {
       "@type": "Clip",
       "name": "触发删除：显存不够开始淘汰叶子",
       "startOffset": 621,
       "endOffset": 690,
-      "url": "https://zhangchitc.com/codex/radix-attention/?t=621"
+      "url": "https://zhangchitc.com/videos/radix-attention/?t=621"
     }
   ]
 }

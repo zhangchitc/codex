@@ -6,12 +6,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DeepSeek MLA 工作原理 | Chi's Blog</title>
 <meta name="description" content="DeepSeek MLA 多头潜在注意力：把 K、V 联合压缩成一根 512 维的潜向量，KV Cache 降到六十四分之一。拆解低秩压缩、矩阵吸收、解耦 RoPE 和 Value 吸收，看完整架构怎么串起来。">
-<link rel="canonical" href="https://zhangchitc.com/codex/multi-head-latent-attention/">
+<link rel="canonical" href="https://zhangchitc.com/videos/multi-head-latent-attention/">
 <meta property="og:type" content="video.other">
 <meta property="og:site_name" content="Chi's Blog">
 <meta property="og:title" content="DeepSeek MLA 工作原理">
 <meta property="og:description" content="DeepSeek MLA 多头潜在注意力：把 K、V 联合压缩成一根 512 维的潜向量，KV Cache 降到六十四分之一。拆解低秩压缩、矩阵吸收、解耦 RoPE 和 Value 吸收，看完整架构怎么串起来。">
-<meta property="og:url" content="https://zhangchitc.com/codex/multi-head-latent-attention/">
+<meta property="og:url" content="https://zhangchitc.com/videos/multi-head-latent-attention/">
 <meta property="og:image" content="https://i.ytimg.com/vi/qMoYelt_Izw/maxresdefault.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23111'/%3E%3Cpath d='M12.5 9.8v12.4a1 1 0 0 0 1.5.9l10-6.2a1 1 0 0 0 0-1.8l-10-6.2a1 1 0 0 0-1.5.9z' fill='%23fff'/%3E%3C/svg%3E">
@@ -30,7 +30,7 @@
   "uploadDate": "2026-10-26T11:20:59-07:00",
   "duration": "PT16M51S",
   "embedUrl": "https://www.youtube.com/embed/qMoYelt_Izw",
-  "url": "https://zhangchitc.com/codex/multi-head-latent-attention/",
+  "url": "https://zhangchitc.com/videos/multi-head-latent-attention/",
   "inLanguage": "zh-CN",
   "hasPart": [
     {
@@ -38,63 +38,63 @@
       "name": "开场",
       "startOffset": 0,
       "endOffset": 31,
-      "url": "https://zhangchitc.com/codex/multi-head-latent-attention/?t=0"
+      "url": "https://zhangchitc.com/videos/multi-head-latent-attention/?t=0"
     },
     {
       "@type": "Clip",
       "name": "多头注意力的问题：KV Cache显存占用太大",
       "startOffset": 31,
       "endOffset": 122,
-      "url": "https://zhangchitc.com/codex/multi-head-latent-attention/?t=31"
+      "url": "https://zhangchitc.com/videos/multi-head-latent-attention/?t=31"
     },
     {
       "@type": "Clip",
       "name": "低秩联合压缩：Low-Rank Key-Value Joint Compression",
       "startOffset": 122,
       "endOffset": 198,
-      "url": "https://zhangchitc.com/codex/multi-head-latent-attention/?t=122"
+      "url": "https://zhangchitc.com/videos/multi-head-latent-attention/?t=122"
     },
     {
       "@type": "Clip",
       "name": "压缩公式定义",
       "startOffset": 198,
       "endOffset": 386,
-      "url": "https://zhangchitc.com/codex/multi-head-latent-attention/?t=198"
+      "url": "https://zhangchitc.com/videos/multi-head-latent-attention/?t=198"
     },
     {
       "@type": "Clip",
       "name": "矩阵吸收：Matrix Absorption",
       "startOffset": 386,
       "endOffset": 574,
-      "url": "https://zhangchitc.com/codex/multi-head-latent-attention/?t=386"
+      "url": "https://zhangchitc.com/videos/multi-head-latent-attention/?t=386"
     },
     {
       "@type": "Clip",
       "name": "RoPE的加入会破坏矩阵压缩",
       "startOffset": 574,
       "endOffset": 673,
-      "url": "https://zhangchitc.com/codex/multi-head-latent-attention/?t=574"
+      "url": "https://zhangchitc.com/videos/multi-head-latent-attention/?t=574"
     },
     {
       "@type": "Clip",
       "name": "解耦RoPE：把内容和位置的点积分开",
       "startOffset": 673,
       "endOffset": 822,
-      "url": "https://zhangchitc.com/codex/multi-head-latent-attention/?t=673"
+      "url": "https://zhangchitc.com/videos/multi-head-latent-attention/?t=673"
     },
     {
       "@type": "Clip",
       "name": "Value 吸收：先加权求和，再投影",
       "startOffset": 822,
       "endOffset": 940,
-      "url": "https://zhangchitc.com/codex/multi-head-latent-attention/?t=822"
+      "url": "https://zhangchitc.com/videos/multi-head-latent-attention/?t=822"
     },
     {
       "@type": "Clip",
       "name": "MLA整体架构",
       "startOffset": 940,
       "endOffset": 1011,
-      "url": "https://zhangchitc.com/codex/multi-head-latent-attention/?t=940"
+      "url": "https://zhangchitc.com/videos/multi-head-latent-attention/?t=940"
     }
   ]
 }

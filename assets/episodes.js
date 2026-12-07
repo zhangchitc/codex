@@ -1,15 +1,15 @@
 // 全站唯一的期数清单：首页、每期的视频页、slides 页的导航都从这里来。
 // 新增一期：在数组末尾追加一条，然后跑 node tools/build.mjs 生成页面。
-// - slug：视频页的网址 /codex/<slug>/，有英文文章就和博客的 slug 保持一致
+// - slug：视频页的网址 /videos/<slug>/，有英文文章就和博客的 slug（/posts/<slug>/）保持一致
 // - published：YouTube 的发布时间；description：页面描述，搜索结果和分享卡片里显示
 // - youtube：视频 ID（watch?v= 后面那段），视频没上线前留空
 // - size：成片的宽高，视频页按它定播放器比例（ffprobe 可以查）
 // - chapters：每个 tab 在视频里的起始秒数，用 tools/chapters.py 从成片推算
 window.CODEX_SITE = {
-  url: 'https://zhangchitc.com/codex/',
+  url: 'https://zhangchitc.com/videos/',
   youtube: 'https://www.youtube.com/@zhangchitc',
   blog: 'https://zhangchitc.com/',
-  repo: 'https://github.com/zhangchitc/codex',
+  repo: 'https://github.com/zhangchitc/videos',
   counter: { api: 'https://abacus.jasoncameron.dev', ns: 'codex-demos-zhangchi' },
 };
 

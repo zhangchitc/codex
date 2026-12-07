@@ -6,12 +6,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FlashAttention为什么更快？ | Chi's Blog</title>
 <meta name="description" content="FlashAttention 一个乘法都没省，为什么能快好几倍？从 GPU 的 HBM 和 SRAM 存储层级讲起，拆解算子融合、在线 Softmax 和分块 Tiling：省下来的不是计算，是显存搬运。">
-<link rel="canonical" href="https://zhangchitc.com/codex/flash-attention/">
+<link rel="canonical" href="https://zhangchitc.com/videos/flash-attention/">
 <meta property="og:type" content="video.other">
 <meta property="og:site_name" content="Chi's Blog">
 <meta property="og:title" content="FlashAttention为什么更快？">
 <meta property="og:description" content="FlashAttention 一个乘法都没省，为什么能快好几倍？从 GPU 的 HBM 和 SRAM 存储层级讲起，拆解算子融合、在线 Softmax 和分块 Tiling：省下来的不是计算，是显存搬运。">
-<meta property="og:url" content="https://zhangchitc.com/codex/flash-attention/">
+<meta property="og:url" content="https://zhangchitc.com/videos/flash-attention/">
 <meta property="og:image" content="https://i.ytimg.com/vi/4uUwZns9QKk/maxresdefault.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23111'/%3E%3Cpath d='M12.5 9.8v12.4a1 1 0 0 0 1.5.9l10-6.2a1 1 0 0 0 0-1.8l-10-6.2a1 1 0 0 0-1.5.9z' fill='%23fff'/%3E%3C/svg%3E">
@@ -30,7 +30,7 @@
   "uploadDate": "2026-08-23T02:35:25-07:00",
   "duration": "PT13M57S",
   "embedUrl": "https://www.youtube.com/embed/4uUwZns9QKk",
-  "url": "https://zhangchitc.com/codex/flash-attention/",
+  "url": "https://zhangchitc.com/videos/flash-attention/",
   "inLanguage": "zh-CN",
   "hasPart": [
     {
@@ -38,70 +38,70 @@
       "name": "开场",
       "startOffset": 0,
       "endOffset": 34,
-      "url": "https://zhangchitc.com/codex/flash-attention/?t=0"
+      "url": "https://zhangchitc.com/videos/flash-attention/?t=0"
     },
     {
       "@type": "Clip",
       "name": "GPU 显存是分层的：层级越高越快，也越小",
       "startOffset": 34,
       "endOffset": 90,
-      "url": "https://zhangchitc.com/codex/flash-attention/?t=34"
+      "url": "https://zhangchitc.com/videos/flash-attention/?t=34"
     },
     {
       "@type": "Clip",
       "name": "假设提示词有 n 个 token、每个 token 向量 d 维 —— Q、K、V 各是一个 n×d 矩阵",
       "startOffset": 90,
       "endOffset": 157,
-      "url": "https://zhangchitc.com/codex/flash-attention/?t=90"
+      "url": "https://zhangchitc.com/videos/flash-attention/?t=90"
     },
     {
       "@type": "Clip",
       "name": "深入矩阵计算内部：注意力分数绝对值 → Softmax 相对值 → 加权 v 向量",
       "startOffset": 157,
       "endOffset": 250,
-      "url": "https://zhangchitc.com/codex/flash-attention/?t=157"
+      "url": "https://zhangchitc.com/videos/flash-attention/?t=157"
     },
     {
       "@type": "Clip",
       "name": "注意力矩阵计算的瓶颈：大量 GPU 消耗在等待 HBM",
       "startOffset": 250,
       "endOffset": 315,
-      "url": "https://zhangchitc.com/codex/flash-attention/?t=250"
+      "url": "https://zhangchitc.com/videos/flash-attention/?t=250"
     },
     {
       "@type": "Clip",
       "name": "一个理论上的融合算子 —— 但 eˣ 会溢出",
       "startOffset": 315,
       "endOffset": 433,
-      "url": "https://zhangchitc.com/codex/flash-attention/?t=315"
+      "url": "https://zhangchitc.com/videos/flash-attention/?t=315"
     },
     {
       "@type": "Clip",
       "name": "算子融合的关键：在线Softmax",
       "startOffset": 433,
       "endOffset": 563,
-      "url": "https://zhangchitc.com/codex/flash-attention/?t=433"
+      "url": "https://zhangchitc.com/videos/flash-attention/?t=433"
     },
     {
       "@type": "Clip",
       "name": "FlashAttention：继续用在线Softmax的思路建立递归式",
       "startOffset": 563,
       "endOffset": 716,
-      "url": "https://zhangchitc.com/codex/flash-attention/?t=563"
+      "url": "https://zhangchitc.com/videos/flash-attention/?t=563"
     },
     {
       "@type": "Clip",
       "name": "Tiling：将QKV分成一段段的小矩阵批量处理",
       "startOffset": 716,
       "endOffset": 789,
-      "url": "https://zhangchitc.com/codex/flash-attention/?t=716"
+      "url": "https://zhangchitc.com/videos/flash-attention/?t=716"
     },
     {
       "@type": "Clip",
       "name": "总结：省的不是乘法，是搬运",
       "startOffset": 789,
       "endOffset": 837,
-      "url": "https://zhangchitc.com/codex/flash-attention/?t=789"
+      "url": "https://zhangchitc.com/videos/flash-attention/?t=789"
     }
   ]
 }

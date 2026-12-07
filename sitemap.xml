@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://zhangchitc.com/codex/</loc></url>
-  <url><loc>https://zhangchitc.com/codex/codex-reconnecting/</loc></url>
-  <url><loc>https://zhangchitc.com/codex/codex-request-structure/</loc></url>
-  <url><loc>https://zhangchitc.com/codex/tokenizer/</loc></url>
-  <url><loc>https://zhangchitc.com/codex/codex-prompt-cache/</loc></url>
-  <url><loc>https://zhangchitc.com/codex/kv-cache-memory/</loc></url>
-  <url><loc>https://zhangchitc.com/codex/paged-attention/</loc></url>
-  <url><loc>https://zhangchitc.com/codex/flash-attention/</loc></url>
-  <url><loc>https://zhangchitc.com/codex/mixture-of-experts/</loc></url>
-  <url><loc>https://zhangchitc.com/codex/positional-encoding/</loc></url>
-  <url><loc>https://zhangchitc.com/codex/rope/</loc></url>
-  <url><loc>https://zhangchitc.com/codex/radix-attention/</loc></url>
-  <url><loc>https://zhangchitc.com/codex/continuous-batching/</loc></url>
-  <url><loc>https://zhangchitc.com/codex/multi-head-latent-attention/</loc></url>
+  <url><loc>https://zhangchitc.com/videos/</loc></url>
+  <url><loc>https://zhangchitc.com/videos/codex-reconnecting/</loc></url>
+  <url><loc>https://zhangchitc.com/videos/codex-request-structure/</loc></url>
+  <url><loc>https://zhangchitc.com/videos/tokenizer/</loc></url>
+  <url><loc>https://zhangchitc.com/videos/codex-prompt-cache/</loc></url>
+  <url><loc>https://zhangchitc.com/videos/kv-cache-memory/</loc></url>
+  <url><loc>https://zhangchitc.com/videos/paged-attention/</loc></url>
+  <url><loc>https://zhangchitc.com/videos/flash-attention/</loc></url>
+  <url><loc>https://zhangchitc.com/videos/mixture-of-experts/</loc></url>
+  <url><loc>https://zhangchitc.com/videos/positional-encoding/</loc></url>
+  <url><loc>https://zhangchitc.com/videos/rope/</loc></url>
+  <url><loc>https://zhangchitc.com/videos/radix-attention/</loc></url>
+  <url><loc>https://zhangchitc.com/videos/continuous-batching/</loc></url>
+  <url><loc>https://zhangchitc.com/videos/multi-head-latent-attention/</loc></url>
 </urlset>

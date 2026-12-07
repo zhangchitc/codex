@@ -6,12 +6,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MoE架构如何让模型参数越做越大 | Chi's Blog</title>
 <meta name="description" content="MoE 让模型参数涨几十倍，推理时间几乎不变。拆解混合专家架构：把 FFN 复制成多个专家，router 打分选 Top-K，前向计算怎么分发和合并，以及负载均衡怎么防止专家坍塌。">
-<link rel="canonical" href="https://zhangchitc.com/codex/mixture-of-experts/">
+<link rel="canonical" href="https://zhangchitc.com/videos/mixture-of-experts/">
 <meta property="og:type" content="video.other">
 <meta property="og:site_name" content="Chi's Blog">
 <meta property="og:title" content="MoE架构如何让模型参数越做越大">
 <meta property="og:description" content="MoE 让模型参数涨几十倍，推理时间几乎不变。拆解混合专家架构：把 FFN 复制成多个专家，router 打分选 Top-K，前向计算怎么分发和合并，以及负载均衡怎么防止专家坍塌。">
-<meta property="og:url" content="https://zhangchitc.com/codex/mixture-of-experts/">
+<meta property="og:url" content="https://zhangchitc.com/videos/mixture-of-experts/">
 <meta property="og:image" content="https://i.ytimg.com/vi/gp1rs9a5T2w/maxresdefault.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23111'/%3E%3Cpath d='M12.5 9.8v12.4a1 1 0 0 0 1.5.9l10-6.2a1 1 0 0 0 0-1.8l-10-6.2a1 1 0 0 0-1.5.9z' fill='%23fff'/%3E%3C/svg%3E">
@@ -30,7 +30,7 @@
   "uploadDate": "2026-08-30T01:58:04-07:00",
   "duration": "PT9M41S",
   "embedUrl": "https://www.youtube.com/embed/gp1rs9a5T2w",
-  "url": "https://zhangchitc.com/codex/mixture-of-experts/",
+  "url": "https://zhangchitc.com/videos/mixture-of-experts/",
   "inLanguage": "zh-CN",
   "hasPart": [
     {
@@ -38,56 +38,56 @@
       "name": "开场",
       "startOffset": 0,
       "endOffset": 30,
-      "url": "https://zhangchitc.com/codex/mixture-of-experts/?t=0"
+      "url": "https://zhangchitc.com/videos/mixture-of-experts/?t=0"
     },
     {
       "@type": "Clip",
       "name": "Dense Model：每个 token 激活所有 FFN 参数",
       "startOffset": 30,
       "endOffset": 105,
-      "url": "https://zhangchitc.com/codex/mixture-of-experts/?t=30"
+      "url": "https://zhangchitc.com/videos/mixture-of-experts/?t=30"
     },
     {
       "@type": "Clip",
       "name": "Sparse Model：FFN 换成一排专家，每个 token 只激活其中一个",
       "startOffset": 105,
       "endOffset": 176,
-      "url": "https://zhangchitc.com/codex/mixture-of-experts/?t=105"
+      "url": "https://zhangchitc.com/videos/mixture-of-experts/?t=105"
     },
     {
       "@type": "Clip",
       "name": "动态路由：FFN 输出 Softmax 表示每个专家的选中概率",
       "startOffset": 176,
       "endOffset": 246,
-      "url": "https://zhangchitc.com/codex/mixture-of-experts/?t=176"
+      "url": "https://zhangchitc.com/videos/mixture-of-experts/?t=176"
     },
     {
       "@type": "Clip",
       "name": "前向计算：每个 token 向量被分配到不同的专家 FFN，算完再合并",
       "startOffset": 246,
       "endOffset": 339,
-      "url": "https://zhangchitc.com/codex/mixture-of-experts/?t=246"
+      "url": "https://zhangchitc.com/videos/mixture-of-experts/?t=246"
     },
     {
       "@type": "Clip",
       "name": "Top-K 路由：选中的多个专家各算一遍，再按权重加起来",
       "startOffset": 339,
       "endOffset": 403,
-      "url": "https://zhangchitc.com/codex/mixture-of-experts/?t=339"
+      "url": "https://zhangchitc.com/videos/mixture-of-experts/?t=339"
     },
     {
       "@type": "Clip",
       "name": "负载均衡：激活的专家应该尽量多样、平均",
       "startOffset": 403,
       "endOffset": 558,
-      "url": "https://zhangchitc.com/codex/mixture-of-experts/?t=403"
+      "url": "https://zhangchitc.com/videos/mixture-of-experts/?t=403"
     },
     {
       "@type": "Clip",
       "name": "总结：加参数是加专家的份数",
       "startOffset": 558,
       "endOffset": 581,
-      "url": "https://zhangchitc.com/codex/mixture-of-experts/?t=558"
+      "url": "https://zhangchitc.com/videos/mixture-of-experts/?t=558"
     }
   ]
 }
