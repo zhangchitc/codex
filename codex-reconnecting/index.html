@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<!-- 由 tools/build.mjs 生成，别手改 -->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reconnecting 背后的传输层问题 · Codex 工作原理</title>
+<meta name="description" content="Codex 一直显示 Reconnecting，往往不是模型慢，而是新版本优先走 WebSocket，经过代理或防火墙时连不稳。从 codex-rs 源码看它怎么选择传输方式，再改一行配置让它直接走 HTTPS。">
+<link rel="canonical" href="https://zhangchitc.com/codex/codex-reconnecting/">
+<meta property="og:type" content="video.other">
+<meta property="og:site_name" content="Codex 工作原理">
+<meta property="og:title" content="Reconnecting 背后的传输层问题">
+<meta property="og:description" content="Codex 一直显示 Reconnecting，往往不是模型慢，而是新版本优先走 WebSocket，经过代理或防火墙时连不稳。从 codex-rs 源码看它怎么选择传输方式，再改一行配置让它直接走 HTTPS。">
+<meta property="og:url" content="https://zhangchitc.com/codex/codex-reconnecting/">
+<meta property="og:image" content="https://i.ytimg.com/vi/9amskkerIBc/maxresdefault.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23111'/%3E%3Cpath d='M12.5 9.8v12.4a1 1 0 0 0 1.5.9l10-6.2a1 1 0 0 0 0-1.8l-10-6.2a1 1 0 0 0-1.5.9z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/watch.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "name": "Reconnecting 背后的传输层问题",
+  "description": "Codex 一直显示 Reconnecting，往往不是模型慢，而是新版本优先走 WebSocket，经过代理或防火墙时连不稳。从 codex-rs 源码看它怎么选择传输方式，再改一行配置让它直接走 HTTPS。",
+  "thumbnailUrl": [
+    "https://i.ytimg.com/vi/9amskkerIBc/maxresdefault.jpg"
+  ],
+  "uploadDate": "2026-06-20T22:46:22-07:00",
+  "duration": "PT4M41S",
+  "embedUrl": "https://www.youtube.com/embed/9amskkerIBc",
+  "url": "https://zhangchitc.com/codex/codex-reconnecting/",
+  "inLanguage": "zh-CN",
+  "hasPart": [
+    {
+      "@type": "Clip",
+      "name": "开场",
+      "startOffset": 0,
+      "endOffset": 21,
+      "url": "https://zhangchitc.com/codex/codex-reconnecting/?t=0"
+    },
+    {
+      "@type": "Clip",
+      "name": "同一套 Responses API，两种传输机制",
+      "startOffset": 21,
+      "endOffset": 74,
+      "url": "https://zhangchitc.com/codex/codex-reconnecting/?t=21"
+    },
+    {
+      "@type": "Clip",
+      "name": "源码里在哪里启用WebSocket",
+      "startOffset": 74,
+      "endOffset": 191,
+      "url": "https://zhangchitc.com/codex/codex-reconnecting/?t=74"
+    },
+    {
+      "@type": "Clip",
+      "name": "修改 Codex 配置",
+      "startOffset": 191,
+      "endOffset": 281,
+      "url": "https://zhangchitc.com/codex/codex-reconnecting/?t=191"
+    }
+  ]
+}
+</script>
+</head>
+<body data-ep="069">
+  <div class="container" style="--ar: 1.287">
+    <div class="topbar">
+      <a href="../">← 全部视频</a>
+      <a class="brand" href="../">Codex 工作原理</a>
+    </div>
+    <div class="stage">
+      <div class="player-area">
+        <div class="player">
+          <div class="screen">
+            <div id="player"></div>
+            <button class="poster" aria-label="播放视频">
+              <img src="https://i.ytimg.com/vi/9amskkerIBc/maxresdefault.jpg" alt="Reconnecting 背后的传输层问题">
+              <span class="big-play"><svg width="30" height="33" viewBox="0 0 9 10" fill="#fff" aria-hidden="true"><path d="M0 0.8v8.4a.8.8 0 0 0 1.2.7l7.2-4.2a.8.8 0 0 0 0-1.4L1.2.1A.8.8 0 0 0 0 .8z"/></svg></span>
+            </button>
+          </div>
+          <div class="controls">
+            <button class="ctl" id="c-play" aria-label="播放"></button>
+            <span class="clock"><span id="c-now">0:00</span><span class="total"> / 4:41</span></span>
+            <div class="seek" id="c-seek" role="slider" aria-label="播放进度" tabindex="-1">
+              <div class="track"><div class="fill"></div></div>
+              <span class="knob"></span>
+              <span class="tip"></span>
+            </div>
+            <button class="ctl" id="c-rate" aria-label="播放速度">1×</button>
+            <button class="ctl" id="c-mute" aria-label="静音"></button>
+            <button class="ctl" id="c-full" aria-label="全屏"></button>
+          </div>
+        </div>
+      </div>
+      <div class="rail-wrap"><div class="rail">
+        <h2 class="rail-head">章节</h2>
+        <div class="rail-list">
+          <button class="chapter">
+            <span class="time">0:00</span>
+            <span class="name">开场</span>
+            <span class="bar"><i></i></span>
+          </button>
+          <button class="chapter">
+            <span class="time">0:21</span>
+            <span class="name">同一套 Responses API，两种传输机制</span>
+            <span class="bar"><i></i></span>
+          </button>
+          <button class="chapter">
+            <span class="time">1:14</span>
+            <span class="name">源码里在哪里启用WebSocket</span>
+            <span class="bar"><i></i></span>
+          </button>
+          <button class="chapter">
+            <span class="time">3:11</span>
+            <span class="name">修改 Codex 配置</span>
+            <span class="bar"><i></i></span>
+          </button>
+        </div>
+      </div></div>
+      <div class="info">
+        <div>
+          <h1>Reconnecting 背后的传输层问题</h1>
+          <div class="tags">Responses API · WebSocket</div>
+        </div>
+        <div class="actions">
+          <a class="btn primary yt" id="yt-btn" href="https://www.youtube.com/watch?v=9amskkerIBc" target="_blank" rel="noopener"><span class="yt-dot"><svg width="9" height="10" viewBox="0 0 9 10" fill="#fff" aria-hidden="true"><path d="M0 0.8v8.4a.8.8 0 0 0 1.2.7l7.2-4.2a.8.8 0 0 0 0-1.4L1.2.1A.8.8 0 0 0 0 .8z"/></svg></span>在 YouTube 打开 ↗</a>
+          <a class="btn" id="slides-btn" href="../069_reconnect/visual.html">交互 Slides<small id="slides-tab"></small></a>
+          
+        </div>
+      </div>
+      <section class="more">
+        <div class="more-head"><h2>更多视频</h2><a href="../">全部 13 期 →</a></div>
+        <div class="list">
+          <article class="ep">
+            <a class="cover" href="../codex-request-structure/" aria-label="观看视频：一句 hello 背后的 API 请求结构">
+              <img src="https://i.ytimg.com/vi/JUS-VTR3gUs/maxresdefault.jpg" alt="" loading="lazy">
+              <span class="dur">7:39</span>
+            </a>
+            <div>
+              <div class="meta">下一期</div>
+              <h3 class="title"><a href="../codex-request-structure/">一句 hello 背后的 API 请求结构</a></h3>
+              <div class="tags">Trace结构 · 系统提示词 · 注入上下文 · 工具定义</div>
+            </div>
+          </article>
+          <article class="ep">
+            <a class="cover" href="../multi-head-latent-attention/" aria-label="观看视频：DeepSeek MLA 工作原理">
+              <img src="https://i.ytimg.com/vi/qMoYelt_Izw/maxresdefault.jpg" alt="" loading="lazy">
+              <span class="dur">16:51</span>
+            </a>
+            <div>
+              
+              <h3 class="title"><a href="../multi-head-latent-attention/">DeepSeek MLA 工作原理</a></h3>
+              <div class="tags">低秩联合压缩 · 矩阵吸收 · 解耦 RoPE · KV Cache</div>
+            </div>
+          </article>
+          <article class="ep">
+            <a class="cover" href="../continuous-batching/" aria-label="观看视频：Continuous Batching如何实现高并发推理">
+              <img src="https://i.ytimg.com/vi/-aPRPVhuJO4/maxresdefault.jpg" alt="" loading="lazy">
+              <span class="dur">10:03</span>
+            </a>
+            <div>
+              
+              <h3 class="title"><a href="../continuous-batching/">Continuous Batching如何实现高并发推理</a></h3>
+              <div class="tags">Prefill · Decode · Ragged Batching · cu_seqlens</div>
+            </div>
+          </article>
+          <article class="ep">
+            <a class="cover" href="../radix-attention/" aria-label="观看视频：SGLang的核心机制 RadixAttention">
+              <img src="https://i.ytimg.com/vi/TkOd3O-Uals/maxresdefault.jpg" alt="" loading="lazy">
+              <span class="dur">11:30</span>
+            </a>
+            <div>
+              
+              <h3 class="title"><a href="../radix-attention/">SGLang的核心机制 RadixAttention</a></h3>
+              <div class="tags">Radix Tree · KV Cache · 物理槽位 · LRU</div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </div>
+  </div>
+<script src="../assets/episodes.js"></script>
+<script src="../assets/watch.js"></script>
+</body>
+</html>

@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<!-- 由 tools/build.mjs 生成，别手改 -->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RoPE 旋转位置编码好在哪里 · Codex 工作原理</title>
+<meta name="description" content="DeepSeek、Qwen 等大模型都用 RoPE，而不是正弦位置编码。把正弦编码代进真正的 q·k 点积，看绝对位置怎么漏进注意力分数，再看 RoPE 怎么把加法改成旋转，只留下相对位置。">
+<link rel="canonical" href="https://zhangchitc.com/codex/rope/">
+<meta property="og:type" content="video.other">
+<meta property="og:site_name" content="Codex 工作原理">
+<meta property="og:title" content="RoPE 旋转位置编码好在哪里">
+<meta property="og:description" content="DeepSeek、Qwen 等大模型都用 RoPE，而不是正弦位置编码。把正弦编码代进真正的 q·k 点积，看绝对位置怎么漏进注意力分数，再看 RoPE 怎么把加法改成旋转，只留下相对位置。">
+<meta property="og:url" content="https://zhangchitc.com/codex/rope/">
+<meta property="og:image" content="https://i.ytimg.com/vi/JY7hgYE0f-I/maxresdefault.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23111'/%3E%3Cpath d='M12.5 9.8v12.4a1 1 0 0 0 1.5.9l10-6.2a1 1 0 0 0 0-1.8l-10-6.2a1 1 0 0 0-1.5.9z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/watch.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "name": "RoPE 旋转位置编码好在哪里",
+  "description": "DeepSeek、Qwen 等大模型都用 RoPE，而不是正弦位置编码。把正弦编码代进真正的 q·k 点积，看绝对位置怎么漏进注意力分数，再看 RoPE 怎么把加法改成旋转，只留下相对位置。",
+  "thumbnailUrl": [
+    "https://i.ytimg.com/vi/JY7hgYE0f-I/maxresdefault.jpg"
+  ],
+  "uploadDate": "2026-09-13T02:06:18-07:00",
+  "duration": "PT11M38S",
+  "embedUrl": "https://www.youtube.com/embed/JY7hgYE0f-I",
+  "url": "https://zhangchitc.com/codex/rope/",
+  "inLanguage": "zh-CN",
+  "hasPart": [
+    {
+      "@type": "Clip",
+      "name": "开场",
+      "startOffset": 0,
+      "endOffset": 30,
+      "url": "https://zhangchitc.com/codex/rope/?t=0"
+    },
+    {
+      "@type": "Clip",
+      "name": "绝对位置和相对位置",
+      "startOffset": 30,
+      "endOffset": 73,
+      "url": "https://zhangchitc.com/codex/rope/?t=30"
+    },
+    {
+      "@type": "Clip",
+      "name": "相对位置的指针变换",
+      "startOffset": 73,
+      "endOffset": 238,
+      "url": "https://zhangchitc.com/codex/rope/?t=73"
+    },
+    {
+      "@type": "Clip",
+      "name": "正弦编码在点积计算中产生的问题",
+      "startOffset": 238,
+      "endOffset": 377,
+      "url": "https://zhangchitc.com/codex/rope/?t=238"
+    },
+    {
+      "@type": "Clip",
+      "name": "旋转位置编码：把投影后的 q 和 k 进行旋转",
+      "startOffset": 377,
+      "endOffset": 455,
+      "url": "https://zhangchitc.com/codex/rope/?t=377"
+    },
+    {
+      "@type": "Clip",
+      "name": "把旋转位置编码带入点积计算",
+      "startOffset": 455,
+      "endOffset": 625,
+      "url": "https://zhangchitc.com/codex/rope/?t=455"
+    },
+    {
+      "@type": "Clip",
+      "name": "正弦位置编码和旋转位置编码",
+      "startOffset": 625,
+      "endOffset": 698,
+      "url": "https://zhangchitc.com/codex/rope/?t=625"
+    }
+  ]
+}
+</script>
+</head>
+<body data-ep="082">
+  <div class="container" style="--ar: 1.4019">
+    <div class="topbar">
+      <a href="../">← 全部视频</a>
+      <a class="brand" href="../">Codex 工作原理</a>
+    </div>
+    <div class="stage">
+      <div class="player-area">
+        <div class="player">
+          <div class="screen">
+            <div id="player"></div>
+            <button class="poster" aria-label="播放视频">
+              <img src="https://i.ytimg.com/vi/JY7hgYE0f-I/maxresdefault.jpg" alt="RoPE 旋转位置编码好在哪里">
+              <span class="big-play"><svg width="30" height="33" viewBox="0 0 9 10" fill="#fff" aria-hidden="true"><path d="M0 0.8v8.4a.8.8 0 0 0 1.2.7l7.2-4.2a.8.8 0 0 0 0-1.4L1.2.1A.8.8 0 0 0 0 .8z"/></svg></span>
+            </button>
+          </div>
+          <div class="controls">
+            <button class="ctl" id="c-play" aria-label="播放"></button>
+            <span class="clock"><span id="c-now">0:00</span><span class="total"> / 11:38</span></span>
+            <div class="seek" id="c-seek" role="slider" aria-label="播放进度" tabindex="-1">
+              <div class="track"><div class="fill"></div></div>
+              <span class="knob"></span>
+              <span class="tip"></span>
+            </div>
+            <button class="ctl" id="c-rate" aria-label="播放速度">1×</button>
+            <button class="ctl" id="c-mute" aria-label="静音"></button>
+            <button class="ctl" id="c-full" aria-label="全屏"></button>
+          </div>
+        </div>
+      </div>
+      <div class="rail-wrap"><div class="rail">
+        <h2 class="rail-head">章节</h2>
+        <div class="rail-list">
+          <button class="chapter">
+            <span class="time">0:00</span>
+            <span class="name">开场</span>
+            <span class="bar"><i></i></span>
+          </button>
+          <button class="chapter">
+            <span class="time">0:30</span>
+            <span class="name">绝对位置和相对位置</span>
+            <span class="bar"><i></i></span>
+          </button>
+          <button class="chapter">
+            <span class="time">1:13</span>
+            <span class="name">相对位置的指针变换</span>
+            <span class="bar"><i></i></span>
+          </button>
+          <button class="chapter">
+            <span class="time">3:58</span>
+            <span class="name">正弦编码在点积计算中产生的问题</span>
+            <span class="bar"><i></i></span>
+          </button>
+          <button class="chapter">
+            <span class="time">6:17</span>
+            <span class="name">旋转位置编码：把投影后的 q 和 k 进行旋转</span>
+            <span class="bar"><i></i></span>
+          </button>
+          <button class="chapter">
+            <span class="time">7:35</span>
+            <span class="name">把旋转位置编码带入点积计算</span>
+            <span class="bar"><i></i></span>
+          </button>
+          <button class="chapter">
+            <span class="time">10:25</span>
+            <span class="name">正弦位置编码和旋转位置编码</span>
+            <span class="bar"><i></i></span>
+          </button>
+        </div>
+      </div></div>
+      <div class="info">
+        <div>
+          <h1>RoPE 旋转位置编码好在哪里</h1>
+          <div class="tags">RoPE · 旋转矩阵 · 正弦位置编码 · 相对位置</div>
+        </div>
+        <div class="actions">
+          <a class="btn primary yt" id="yt-btn" href="https://www.youtube.com/watch?v=JY7hgYE0f-I" target="_blank" rel="noopener"><span class="yt-dot"><svg width="9" height="10" viewBox="0 0 9 10" fill="#fff" aria-hidden="true"><path d="M0 0.8v8.4a.8.8 0 0 0 1.2.7l7.2-4.2a.8.8 0 0 0 0-1.4L1.2.1A.8.8 0 0 0 0 .8z"/></svg></span>在 YouTube 打开 ↗</a>
+          <a class="btn" id="slides-btn" href="../082_rope/visual.html">交互 Slides<small id="slides-tab"></small></a>
+          <a class="btn" href="https://zhangchitc.com/posts/rope/" target="_blank" rel="noopener">Blog Post ↗</a>
+        </div>
+      </div>
+      <section class="more">
+        <div class="more-head"><h2>更多视频</h2><a href="../">全部 13 期 →</a></div>
+        <div class="list">
+          <article class="ep">
+            <a class="cover" href="../radix-attention/" aria-label="观看视频：SGLang的核心机制 RadixAttention">
+              <img src="https://i.ytimg.com/vi/TkOd3O-Uals/maxresdefault.jpg" alt="" loading="lazy">
+              <span class="dur">11:30</span>
+            </a>
+            <div>
+              <div class="meta">下一期</div>
+              <h3 class="title"><a href="../radix-attention/">SGLang的核心机制 RadixAttention</a></h3>
+              <div class="tags">Radix Tree · KV Cache · 物理槽位 · LRU</div>
+            </div>
+          </article>
+          <article class="ep">
+            <a class="cover" href="../positional-encoding/" aria-label="观看视频：Transformer为什么需要位置编码">
+              <img src="https://i.ytimg.com/vi/BdGpXBgnIHM/maxresdefault.jpg" alt="" loading="lazy">
+              <span class="dur">10:14</span>
+            </a>
+            <div>
+              <div class="meta">上一期</div>
+              <h3 class="title"><a href="../positional-encoding/">Transformer为什么需要位置编码</a></h3>
+              <div class="tags">自注意力 · 二进制 · 正弦位置编码 · 相对位置</div>
+            </div>
+          </article>
+          <article class="ep">
+            <a class="cover" href="../multi-head-latent-attention/" aria-label="观看视频：DeepSeek MLA 工作原理">
+              <img src="https://i.ytimg.com/vi/qMoYelt_Izw/maxresdefault.jpg" alt="" loading="lazy">
+              <span class="dur">16:51</span>
+            </a>
+            <div>
+              
+              <h3 class="title"><a href="../multi-head-latent-attention/">DeepSeek MLA 工作原理</a></h3>
+              <div class="tags">低秩联合压缩 · 矩阵吸收 · 解耦 RoPE · KV Cache</div>
+            </div>
+          </article>
+          <article class="ep">
+            <a class="cover" href="../continuous-batching/" aria-label="观看视频：Continuous Batching如何实现高并发推理">
+              <img src="https://i.ytimg.com/vi/-aPRPVhuJO4/maxresdefault.jpg" alt="" loading="lazy">
+              <span class="dur">10:03</span>
+            </a>
+            <div>
+              
+              <h3 class="title"><a href="../continuous-batching/">Continuous Batching如何实现高并发推理</a></h3>
+              <div class="tags">Prefill · Decode · Ragged Batching · cu_seqlens</div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </div>
+  </div>
+<script src="../assets/episodes.js"></script>
+<script src="../assets/watch.js"></script>
+</body>
+</html>

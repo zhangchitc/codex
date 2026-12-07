@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<!-- 由 tools/build.mjs 生成，别手改 -->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Continuous Batching如何实现高并发推理 · Codex 工作原理</title>
+<meta name="description" content="Continuous Batching 如何支撑大模型的高并发推理：从朴素批处理的空转讲起，看调度器每轮怎么换下结束的请求、补上新请求，以及 Ragged Batching 和 cu_seqlens 怎么让 Attention 按请求分块计算。">
+<link rel="canonical" href="https://zhangchitc.com/codex/continuous-batching/">
+<meta property="og:type" content="video.other">
+<meta property="og:site_name" content="Codex 工作原理">
+<meta property="og:title" content="Continuous Batching如何实现高并发推理">
+<meta property="og:description" content="Continuous Batching 如何支撑大模型的高并发推理：从朴素批处理的空转讲起，看调度器每轮怎么换下结束的请求、补上新请求，以及 Ragged Batching 和 cu_seqlens 怎么让 Attention 按请求分块计算。">
+<meta property="og:url" content="https://zhangchitc.com/codex/continuous-batching/">
+<meta property="og:image" content="https://i.ytimg.com/vi/-aPRPVhuJO4/maxresdefault.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23111'/%3E%3Cpath d='M12.5 9.8v12.4a1 1 0 0 0 1.5.9l10-6.2a1 1 0 0 0 0-1.8l-10-6.2a1 1 0 0 0-1.5.9z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/watch.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "name": "Continuous Batching如何实现高并发推理",
+  "description": "Continuous Batching 如何支撑大模型的高并发推理：从朴素批处理的空转讲起，看调度器每轮怎么换下结束的请求、补上新请求，以及 Ragged Batching 和 cu_seqlens 怎么让 Attention 按请求分块计算。",
+  "thumbnailUrl": [
+    "https://i.ytimg.com/vi/-aPRPVhuJO4/maxresdefault.jpg"
+  ],
+  "uploadDate": "2026-10-09T02:00:52-07:00",
+  "duration": "PT10M3S",
+  "embedUrl": "https://www.youtube.com/embed/-aPRPVhuJO4",
+  "url": "https://zhangchitc.com/codex/continuous-batching/",
+  "inLanguage": "zh-CN",
+  "hasPart": [
+    {
+      "@type": "Clip",
+      "name": "开场",
+      "startOffset": 0,
+      "endOffset": 37,
+      "url": "https://zhangchitc.com/codex/continuous-batching/?t=0"
+    },
+    {
+      "@type": "Clip",
+      "name": "朴素批处理 Naive Batching",
+      "startOffset": 37,
+      "endOffset": 126,
+      "url": "https://zhangchitc.com/codex/continuous-batching/?t=37"
+    },
+    {
+      "@type": "Clip",
+      "name": "连续批处理：一个请求 Decode 输出 EOS，立刻开始新请求 Prefill",
+      "startOffset": 126,
+      "endOffset": 192,
+      "url": "https://zhangchitc.com/codex/continuous-batching/?t=126"
+    },
+    {
+      "@type": "Clip",
+      "name": "如何把混合着Prefill和Decode请求的输入合并",
+      "startOffset": 192,
+      "endOffset": 251,
+      "url": "https://zhangchitc.com/codex/continuous-batching/?t=192"
+    },
+    {
+      "@type": "Clip",
+      "name": "Batch输入在Transformer里要做哪些计算",
+      "startOffset": 251,
+      "endOffset": 365,
+      "url": "https://zhangchitc.com/codex/continuous-batching/?t=251"
+    },
+    {
+      "@type": "Clip",
+      "name": "Ragged Batching：Attention按请求分块算",
+      "startOffset": 365,
+      "endOffset": 461,
+      "url": "https://zhangchitc.com/codex/continuous-batching/?t=365"
+    },
+    {
+      "@type": "Clip",
+      "name": "Attention算子实现",
+      "startOffset": 461,
+      "endOffset": 603,
+      "url": "https://zhangchitc.com/codex/continuous-batching/?t=461"
+    }
+  ]
+}
+</script>
+</head>
+<body data-ep="084">
+  <div class="container" style="--ar: 1.4">
+    <div class="topbar">
+      <a href="../">← 全部视频</a>
+      <a class="brand" href="../">Codex 工作原理</a>
+    </div>
+    <div class="stage">
+      <div class="player-area">
+        <div class="player">
+          <div class="screen">
+            <div id="player"></div>
+            <button class="poster" aria-label="播放视频">
+              <img src="https://i.ytimg.com/vi/-aPRPVhuJO4/maxresdefault.jpg" alt="Continuous Batching如何实现高并发推理">
+              <span class="big-play"><svg width="30" height="33" viewBox="0 0 9 10" fill="#fff" aria-hidden="true"><path d="M0 0.8v8.4a.8.8 0 0 0 1.2.7l7.2-4.2a.8.8 0 0 0 0-1.4L1.2.1A.8.8 0 0 0 0 .8z"/></svg></span>
+            </button>
+          </div>
+          <div class="controls">
+            <button class="ctl" id="c-play" aria-label="播放"></button>
+            <span class="clock"><span id="c-now">0:00</span><span class="total"> / 10:03</span></span>
+            <div class="seek" id="c-seek" role="slider" aria-label="播放进度" tabindex="-1">
+              <div class="track"><div class="fill"></div></div>
+              <span class="knob"></span>
+              <span class="tip"></span>
+            </div>
+            <button class="ctl" id="c-rate" aria-label="播放速度">1×</button>
+            <button class="ctl" id="c-mute" aria-label="静音"></button>
+            <button class="ctl" id="c-full" aria-label="全屏"></button>
+          </div>
+        </div>
+      </div>
+      <div class="rail-wrap"><div class="rail">
+        <h2 class="rail-head">章节</h2>
+        <div class="rail-list">
+          <button class="chapter">
+            <span class="time">0:00</span>
+            <span class="name">开场</span>
+            <span class="bar"><i></i></span>
+          </button>
+          <button class="chapter">
+            <span class="time">0:37</span>
+            <span class="name">朴素批处理 Naive Batching</span>
+            <span class="bar"><i></i></span>
+          </button>
+          <button class="chapter">
+            <span class="time">2:06</span>
+            <span class="name">连续批处理：一个请求 Decode 输出 EOS，立刻开始新请求 Prefill</span>
+            <span class="bar"><i></i></span>
+          </button>
+          <button class="chapter">
+            <span class="time">3:12</span>
+            <span class="name">如何把混合着Prefill和Decode请求的输入合并</span>
+            <span class="bar"><i></i></span>
+          </button>
+          <button class="chapter">
+            <span class="time">4:11</span>
+            <span class="name">Batch输入在Transformer里要做哪些计算</span>
+            <span class="bar"><i></i></span>
+          </button>
+          <button class="chapter">
+            <span class="time">6:05</span>
+            <span class="name">Ragged Batching：Attention按请求分块算</span>
+            <span class="bar"><i></i></span>
+          </button>
+          <button class="chapter">
+            <span class="time">7:41</span>
+            <span class="name">Attention算子实现</span>
+            <span class="bar"><i></i></span>
+          </button>
+        </div>
+      </div></div>
+      <div class="info">
+        <div>
+          <h1>Continuous Batching如何实现高并发推理</h1>
+          <div class="tags">Prefill · Decode · Ragged Batching · cu_seqlens</div>
+        </div>
+        <div class="actions">
+          <a class="btn primary yt" id="yt-btn" href="https://www.youtube.com/watch?v=-aPRPVhuJO4" target="_blank" rel="noopener"><span class="yt-dot"><svg width="9" height="10" viewBox="0 0 9 10" fill="#fff" aria-hidden="true"><path d="M0 0.8v8.4a.8.8 0 0 0 1.2.7l7.2-4.2a.8.8 0 0 0 0-1.4L1.2.1A.8.8 0 0 0 0 .8z"/></svg></span>在 YouTube 打开 ↗</a>
+          <a class="btn" id="slides-btn" href="../084_continuous_batching/visual.html">交互 Slides<small id="slides-tab"></small></a>
+          <a class="btn" href="https://zhangchitc.com/posts/continuous-batching/" target="_blank" rel="noopener">Blog Post ↗</a>
+        </div>
+      </div>
+      <section class="more">
+        <div class="more-head"><h2>更多视频</h2><a href="../">全部 13 期 →</a></div>
+        <div class="list">
+          <article class="ep">
+            <a class="cover" href="../multi-head-latent-attention/" aria-label="观看视频：DeepSeek MLA 工作原理">
+              <img src="https://i.ytimg.com/vi/qMoYelt_Izw/maxresdefault.jpg" alt="" loading="lazy">
+              <span class="dur">16:51</span>
+            </a>
+            <div>
+              <div class="meta">下一期</div>
+              <h3 class="title"><a href="../multi-head-latent-attention/">DeepSeek MLA 工作原理</a></h3>
+              <div class="tags">低秩联合压缩 · 矩阵吸收 · 解耦 RoPE · KV Cache</div>
+            </div>
+          </article>
+          <article class="ep">
+            <a class="cover" href="../radix-attention/" aria-label="观看视频：SGLang的核心机制 RadixAttention">
+              <img src="https://i.ytimg.com/vi/TkOd3O-Uals/maxresdefault.jpg" alt="" loading="lazy">
+              <span class="dur">11:30</span>
+            </a>
+            <div>
+              <div class="meta">上一期</div>
+              <h3 class="title"><a href="../radix-attention/">SGLang的核心机制 RadixAttention</a></h3>
+              <div class="tags">Radix Tree · KV Cache · 物理槽位 · LRU</div>
+            </div>
+          </article>
+          <article class="ep">
+            <a class="cover" href="../rope/" aria-label="观看视频：RoPE 旋转位置编码好在哪里">
+              <img src="https://i.ytimg.com/vi/JY7hgYE0f-I/maxresdefault.jpg" alt="" loading="lazy">
+              <span class="dur">11:38</span>
+            </a>
+            <div>
+              
+              <h3 class="title"><a href="../rope/">RoPE 旋转位置编码好在哪里</a></h3>
+              <div class="tags">RoPE · 旋转矩阵 · 正弦位置编码 · 相对位置</div>
+            </div>
+          </article>
+          <article class="ep">
+            <a class="cover" href="../positional-encoding/" aria-label="观看视频：Transformer为什么需要位置编码">
+              <img src="https://i.ytimg.com/vi/BdGpXBgnIHM/maxresdefault.jpg" alt="" loading="lazy">
+              <span class="dur">10:14</span>
+            </a>
+            <div>
+              
+              <h3 class="title"><a href="../positional-encoding/">Transformer为什么需要位置编码</a></h3>
+              <div class="tags">自注意力 · 二进制 · 正弦位置编码 · 相对位置</div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </div>
+  </div>
+<script src="../assets/episodes.js"></script>
+<script src="../assets/watch.js"></script>
+</body>
+</html>

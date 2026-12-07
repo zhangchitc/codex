@@ -9,10 +9,13 @@
 ## 结构
 
 - `NNN_topic/`：每期视频一个文件夹，存放该期 HTML slides。
-- `index.html`：列表首页，以视频为主。最新一期放在顶部大卡，往期单列从新到旧排；封面取 YouTube 视频封面，点进站内播放页。
-- `watch.html?ep=NNN`：站内播放页。左边是 YouTube 播放器（按成片比例显示，控制栏在画面下方），右边是章节（随播放高亮，点击跳转），下面一行一期列出 4 个更多视频（下一期、上一期在前）。没有章节的期数不显示右栏。`&t=秒数` 从指定时间开始播。
-- `assets/episodes.js`：全站唯一的期数清单（标题、标签、slides 路径、YouTube ID、时长、英文文章、章节）。首页、播放页和 slides 导航都从这里读。
-- `assets/nav.js`：slides 页右下角的跨期导航（全部视频 / 上一期 / 下一期 / 看视频 / 英文文章）。「看视频」从当前这一页对应的时间开始播。`?tab=N` 直接打开第 N 页。
+- `assets/episodes.js`：全站唯一的期数清单（slug、标题、描述、标签、slides 路径、YouTube ID、发布时间、时长、英文文章、章节）。
+- `tools/build.mjs`：从 `episodes.js` 生成下面这些静态页面，改完 `episodes.js` 跑一次 `node tools/build.mjs`。
+  - `<slug>/index.html`：每期的视频页，网址是 `/codex/<slug>/`（比如 `/codex/rope/`）。左边是 YouTube 播放器（按成片比例显示，控制栏在画面下方），右边是章节（随播放高亮，点击跳转），下面一行一期列出 4 个更多视频。`?t=秒数` 从指定时间开始播。页面带独立的 title、描述、canonical、分享卡片和 VideoObject 结构化数据（章节写成 Clip）。
+  - `index.html` 里 `build:episodes` 标记之间的期数列表：最新一期放在顶部大卡，往期从新到旧。标记以外的部分可以手改。
+  - `sitemap.xml`。
+- `assets/watch.css`、`assets/watch.js`：视频页的样式和播放器交互。
+- `assets/nav.js`：slides 页右下角的跨期导航（全部视频 / 上一期 / 下一期 / 看视频 / Blog）。「看视频」从当前这一页对应的时间开始播。`?tab=N` 直接打开第 N 页。
 - `tools/chapters.py`：从成片推算每个 tab 在视频里的起始时间。
 - `thumbs-tight/NNN.jpg`：slides 截图。视频上线前首页用它做封面。
 
@@ -21,9 +24,10 @@
 1. 建立 `NNN_topic/` 目录，把 HTML slides 放进去。
 2. 在 slides 页 `</body>` 前加一行 `<script src="../assets/nav.js"></script>`。
 3. 生成缩略图到 `thumbs-tight/NNN.jpg`（截图 URL 加 `?rec`，避免导航条入镜）。
-4. 在 `assets/episodes.js` 数组末尾追加一条。视频上线后补上 `youtube` 和 `duration`，有英文文章就补 `article`。
+4. 在 `assets/episodes.js` 数组末尾追加一条，写好 `slug` 和 `description`。视频上线后补上 `youtube`、`published`、`duration`、`size`，有英文文章就补 `article`（slug 和博客保持一致）。
 5. 视频上线后生成章节（见下）。
-6. 如需发布，commit 并 push。
+6. 跑 `node tools/build.mjs` 生成页面。
+7. 如需发布，commit 并 push。
 
 ## 生成章节
 

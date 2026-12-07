@@ -1,9 +1,13 @@
-// 全站唯一的期数清单：首页卡片和每个 slides 页的上一期/下一期导航都从这里读。
-// 新增一期：在数组末尾追加一条。youtube 填视频 ID（watch?v= 后面那段），视频没上线前留空。
-// size 是成片的宽高，播放页按它定播放器比例（ffprobe 可以查）。
-// chapters 是每个 tab 在视频里的起始秒数，用 tools/chapters.py 从成片推算；没有就不填，播放页右栏会改成更多视频。
+// 全站唯一的期数清单：首页、每期的视频页、slides 页的导航都从这里来。
+// 新增一期：在数组末尾追加一条，然后跑 node tools/build.mjs 生成页面。
+// - slug：视频页的网址 /codex/<slug>/，有英文文章就和博客的 slug 保持一致
+// - published：YouTube 的发布时间；description：页面描述，搜索结果和分享卡片里显示
+// - youtube：视频 ID（watch?v= 后面那段），视频没上线前留空
+// - size：成片的宽高，视频页按它定播放器比例（ffprobe 可以查）
+// - chapters：每个 tab 在视频里的起始秒数，用 tools/chapters.py 从成片推算
 window.CODEX_SITE = {
   title: 'Codex 工作原理',
+  url: 'https://zhangchitc.com/codex/',
   youtube: 'https://www.youtube.com/@zhangchitc',
   blog: 'https://zhangchitc.com/',
   repo: 'https://github.com/zhangchitc/codex',
@@ -13,6 +17,9 @@ window.CODEX_SITE = {
 window.CODEX_EPISODES = [
   {
     id: '069',
+    slug: 'codex-reconnecting',
+    published: '2026-06-20T22:46:22-07:00',
+    description: 'Codex 一直显示 Reconnecting，往往不是模型慢，而是新版本优先走 WebSocket，经过代理或防火墙时连不稳。从 codex-rs 源码看它怎么选择传输方式，再改一行配置让它直接走 HTTPS。',
     title: 'Reconnecting 背后的传输层问题',
     tags: 'Responses API · WebSocket',
     slides: '069_reconnect/visual.html',
@@ -28,6 +35,9 @@ window.CODEX_EPISODES = [
   },
   {
     id: '070',
+    slug: 'codex-request-structure',
+    published: '2026-06-26T07:54:25-07:00',
+    description: '在 Codex 里只说一句 hello，请求却用掉 14708 个 token。用抓包把 Responses API 请求拆开：instructions 系统提示词、developer 规则、user 上下文、工具定义，再看响应里的 output 和 usage。',
     title: '一句 hello 背后的 API 请求结构',
     tags: 'Trace结构 · 系统提示词 · 注入上下文 · 工具定义',
     slides: '070_codex_trace/structure_diagram.html',
@@ -48,6 +58,9 @@ window.CODEX_EPISODES = [
   },
   {
     id: '072',
+    slug: 'tokenizer',
+    published: '2026-07-06T00:26:40-07:00',
+    description: 'token 到底是什么？用 Codex 的真实 trace 和 OpenAI Tokenizer 页面，看文字怎么被切成 token、映射成 id，词表为什么用子词，以及 tiktoken 的 BPE 怎么训练和使用。',
     title: '文字如何变成token',
     tags: 'Tokenizer · 词表 · Byte Pair Encoding',
     slides: '072_codex_tokenizer/visual.html',
@@ -67,6 +80,9 @@ window.CODEX_EPISODES = [
   },
   {
     id: '071',
+    slug: 'codex-prompt-cache',
+    published: '2026-07-13T03:20:36-07:00',
+    description: 'Codex 每轮请求两万多 input token，真正重算的只有几百个。用真实 trace 拆解 Automatic Prefix Caching：提示词切块、链式 hash、存 KV Cache 的哈希表，以及缓存为什么按 512 个 token 增长。',
     title: 'Codex 的前缀缓存如何节省token',
     tags: 'Prompt Cache · KV Cache · Block Hash',
     slides: '071_codex_cache/visual.html',
@@ -85,6 +101,9 @@ window.CODEX_EPISODES = [
   },
   {
     id: '075',
+    slug: 'kv-cache-memory',
+    published: '2026-07-21T01:08:48-07:00',
+    description: 'KV Cache 在 GPU 上到底占多少显存？从 2×n×d 出发，乘上注意力头数和 Decoder 层数，再看 MQA、GQA 怎么共享 K、V，最后用在线计算器算出 Qwen3-8B 十万 token 要 13.73GB。',
     title: 'KV Cache 到底占多少显存？',
     tags: '多头注意力 · MHA · MQA · GQA',
     slides: '075_memory_gpu/visual.html',
@@ -103,6 +122,9 @@ window.CODEX_EPISODES = [
   },
   {
     id: '074',
+    slug: 'paged-attention',
+    published: '2026-08-18T06:39:35-07:00',
+    description: 'PagedAttention 借鉴操作系统的内存分页，解决 KV Cache 的显存碎片。拆解 vLLM 的物理 block、空闲块队列、block table 和链式 block hash，一步步看请求进来、结束、复用时数据结构怎么变。',
     title: 'PagedAttention工作原理',
     tags: '显存碎片 · Paging · KV Cache · vLLM',
     slides: '074_paged_attention/visual.html',
@@ -124,6 +146,9 @@ window.CODEX_EPISODES = [
   },
   {
     id: '078',
+    slug: 'flash-attention',
+    published: '2026-08-23T02:35:25-07:00',
+    description: 'FlashAttention 一个乘法都没省，为什么能快好几倍？从 GPU 的 HBM 和 SRAM 存储层级讲起，拆解算子融合、在线 Softmax 和分块 Tiling：省下来的不是计算，是显存搬运。',
     title: 'FlashAttention为什么更快？',
     tags: 'HBM · SRAM · Kernel Fusion · 在线 Softmax · 分块 Tiling',
     slides: '078_flash_attention/visual.html',
@@ -146,6 +171,9 @@ window.CODEX_EPISODES = [
   },
   {
     id: '079',
+    slug: 'mixture-of-experts',
+    published: '2026-08-30T01:58:04-07:00',
+    description: 'MoE 让模型参数涨几十倍，推理时间几乎不变。拆解混合专家架构：把 FFN 复制成多个专家，router 打分选 Top-K，前向计算怎么分发和合并，以及负载均衡怎么防止专家坍塌。',
     title: 'MoE架构如何让模型参数越做越大',
     tags: 'FFN · Router · Top-K · 负载均衡',
     slides: '079_moe/visual.html',
@@ -166,6 +194,9 @@ window.CODEX_EPISODES = [
   },
   {
     id: '081',
+    slug: 'positional-encoding',
+    published: '2026-09-05T04:44:15-07:00',
+    description: '狗咬人和人咬狗，注意力算出来一模一样。从自注意力为什么不认位置讲起，试过整数、分数和二进制编码，一步步推出 Transformer 的正弦位置编码和它的波长设计。',
     title: 'Transformer为什么需要位置编码',
     tags: '自注意力 · 二进制 · 正弦位置编码 · 相对位置',
     slides: '081_position_encode/visual.html',
@@ -185,6 +216,9 @@ window.CODEX_EPISODES = [
   },
   {
     id: '082',
+    slug: 'rope',
+    published: '2026-09-13T02:06:18-07:00',
+    description: 'DeepSeek、Qwen 等大模型都用 RoPE，而不是正弦位置编码。把正弦编码代进真正的 q·k 点积，看绝对位置怎么漏进注意力分数，再看 RoPE 怎么把加法改成旋转，只留下相对位置。',
     title: 'RoPE 旋转位置编码好在哪里',
     tags: 'RoPE · 旋转矩阵 · 正弦位置编码 · 相对位置',
     slides: '082_rope/visual.html',
@@ -204,6 +238,9 @@ window.CODEX_EPISODES = [
   },
   {
     id: '083',
+    slug: 'radix-attention',
+    published: '2026-09-26T05:42:21-07:00',
+    description: 'SGLang 的核心机制 RadixAttention：用一棵 Radix Tree 管理 KV Cache，树上存的是显存槽位编号。拆解 TreeNode、插入时的节点分割、按最近访问时间淘汰叶子，以及前缀命中怎么省掉 prefill。',
     title: 'SGLang的核心机制 RadixAttention',
     tags: 'Radix Tree · KV Cache · 物理槽位 · LRU',
     slides: '083_radix_attention/visual.html',
@@ -224,6 +261,9 @@ window.CODEX_EPISODES = [
   },
   {
     id: '084',
+    slug: 'continuous-batching',
+    published: '2026-10-09T02:00:52-07:00',
+    description: 'Continuous Batching 如何支撑大模型的高并发推理：从朴素批处理的空转讲起，看调度器每轮怎么换下结束的请求、补上新请求，以及 Ragged Batching 和 cu_seqlens 怎么让 Attention 按请求分块计算。',
     title: 'Continuous Batching如何实现高并发推理',
     tags: 'Prefill · Decode · Ragged Batching · cu_seqlens',
     slides: '084_continuous_batching/visual.html',
@@ -243,6 +283,9 @@ window.CODEX_EPISODES = [
   },
   {
     id: '085',
+    slug: 'multi-head-latent-attention',
+    published: '2026-10-26T11:20:59-07:00',
+    description: 'DeepSeek MLA 多头潜在注意力：把 K、V 联合压缩成一根 512 维的潜向量，KV Cache 降到六十四分之一。拆解低秩压缩、矩阵吸收、解耦 RoPE 和 Value 吸收，看完整架构怎么串起来。',
     title: 'DeepSeek MLA 工作原理',
     tags: '低秩联合压缩 · 矩阵吸收 · 解耦 RoPE · KV Cache',
     slides: '085_mla/visual.html',

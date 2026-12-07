@@ -1,0 +1,339 @@
+/* 每期视频页的样式（页面由 tools/build.mjs 生成，<slug>/index.html） */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  min-height: 100vh;
+  background: #f7f5ef;
+  color: #111;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
+  padding: 20px 28px 72px;
+}
+a { color: inherit; }
+/* --ar 是成片宽高比。整页宽度按窗口高度收敛：4:3 左右的视频撑满整列会太高，标题被挤出首屏 */
+.container {
+  --ar: 1.778;
+  max-width: min(1320px, max(900px, calc((100vh - 214px) * var(--ar) + 380px)));
+  margin: 0 auto;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 18px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.topbar a { text-decoration: none; color: #756f66; }
+.topbar a:hover { color: #111; }
+.topbar .brand { color: #111; font-weight: 850; }
+
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-areas: "player rail" "info ." "more more";
+  gap: 0 20px;
+}
+.player-area { grid-area: player; }
+.rail-wrap { grid-area: rail; }
+.info { grid-area: info; }
+.more { grid-area: more; }
+/* 没有章节的期数不显示右栏，播放器单独一列 */
+.container.solo { max-width: min(1100px, max(720px, calc((100vh - 214px) * var(--ar)))); }
+.solo .stage { grid-template-columns: minmax(0, 1fr); grid-template-areas: "player" "info" "more"; }
+
+/* 播放器：视频框严格按成片比例，四周不留黑边；YouTube 自带控制条关掉，
+   换成视频下方的控制栏，进度条就不会压住画面 */
+.player {
+  background: #000;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 18px 50px rgba(44,42,39,.12);
+}
+.screen { position: relative; }
+.screen::before { content: ""; display: block; padding-top: calc(100% / var(--ar)); }
+.screen iframe, .screen #player { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+/* 开播前的封面：完整显示 16:9 封面，点了才加载播放器 */
+.poster {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  border: 0;
+  background: #000;
+  cursor: pointer;
+}
+.poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.poster .big-play {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  padding-left: 6px;
+  border-radius: 50%;
+  background: #e62117;
+  box-shadow: 0 8px 28px rgba(0,0,0,.35);
+  transition: transform .2s ease;
+}
+.poster:hover .big-play { transform: scale(1.08); }
+.poster.pending { cursor: default; }
+.poster.pending img { opacity: .5; object-fit: cover; }
+.poster .pending-label { position: relative; display: grid; gap: 14px; justify-items: center; color: #fff; font-size: 16px; font-weight: 700; }
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 46px;
+  padding: 0 8px;
+  background: #161615;
+  color: #f4f3ef;
+  font-size: 13px;
+  font-weight: 650;
+  user-select: none;
+}
+.ctl {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.ctl:hover { background: rgba(255,255,255,.1); }
+.ctl:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.ctl svg { display: block; }
+.clock { padding: 0 8px; color: #c9c4b9; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.seek { position: relative; flex: 1; height: 34px; margin: 0 6px; cursor: pointer; touch-action: none; }
+.seek .track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 2px;
+  background: rgba(255,255,255,.2);
+  transition: height .15s ease, margin-top .15s ease;
+}
+.seek:hover .track, .seek.dragging .track { height: 6px; margin-top: -3px; }
+.seek .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: inherit; background: #e62117; }
+.seek .knob {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 13px;
+  height: 13px;
+  margin: -6.5px 0 0 -6.5px;
+  border-radius: 50%;
+  background: #e62117;
+  transform: scale(0);
+  transition: transform .15s ease;
+}
+.seek:hover .knob, .seek.dragging .knob { transform: scale(1); }
+/* 章节分隔：在进度条上切一道缝 */
+.seek .tick { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: #161615; }
+.seek .tip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: rgba(22,22,21,.95);
+  color: #f4f3ef;
+  font-size: 12px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: 0 4px 14px rgba(0,0,0,.25);
+}
+.seek .tip b { color: #c9c4b9; font-weight: 600; margin-right: 6px; font-variant-numeric: tabular-nums; }
+.seek:hover .tip, .seek.dragging .tip { opacity: 1; }
+
+.player:fullscreen { display: flex; flex-direction: column; border-radius: 0; }
+.player:fullscreen .screen { flex: 1; }
+.player:fullscreen .screen::before { display: none; }
+
+.local-hint { margin-top: 10px; color: #a0522d; font-size: 13px; }
+
+/* 章节栏：和播放器等高，内容多了在栏内滚动 */
+.rail-wrap { position: relative; min-height: 320px; }
+.rail {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid #ded9ce;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.rail-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid #eee9df;
+  font-size: 14px;
+  font-weight: 800;
+}
+.rail-list { flex: 1; overflow-y: auto; padding: 6px; }
+
+.chapter {
+  position: relative;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 2px 8px;
+  width: 100%;
+  padding: 10px 10px 11px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+.chapter:hover { background: #f7f5ef; }
+.chapter .time {
+  padding-top: 1px;
+  color: #98886e;
+  font: 650 12px/1.5 "SF Mono", Menlo, monospace;
+}
+.chapter .name { font-size: 14px; font-weight: 750; line-height: 1.45; }
+.chapter .bar {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 4px;
+  height: 2px;
+  border-radius: 2px;
+  background: #eee9df;
+  display: none;
+}
+.chapter .bar i { display: block; height: 100%; width: var(--p, 0%); border-radius: inherit; background: #e62117; }
+.chapter.active { background: #f1eee7; }
+.chapter.active .time { color: #e62117; }
+.chapter.active .bar { display: block; }
+
+.info {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  margin-top: 20px;
+}
+.info h1 { font-size: 26px; line-height: 1.3; font-weight: 850; letter-spacing: -.4px; }
+.info .tags { margin-top: 6px; color: #756f66; font-size: 14px; line-height: 1.55; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid #ded9ce;
+  border-radius: 999px;
+  background: #fff;
+  color: #111;
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color .2s ease, background .2s ease;
+}
+.btn:hover { border-color: #111; }
+.btn.primary { background: #111; border-color: #111; color: #fff; }
+.btn.primary:hover { background: #2a2a2a; }
+.btn small { color: #98886e; font-weight: 600; }
+.btn.primary small { color: #b9b3a8; }
+/* 「在 YouTube 打开」和首页的「看视频」同款：黑底 + 红色播放圆点 */
+.btn.primary.yt { padding-left: 7px; }
+.yt-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding-left: 2px;
+  border-radius: 50%;
+  background: #e62117;
+}
+
+/* 更多视频：封面、字号、行距与首页「往期」列表一致（index.html 的 .list .ep），改一边记得同步另一边 */
+.more { margin-top: 36px; padding-top: 24px; border-top: 1px solid #e6e1d6; }
+.more-head, .more .list { max-width: 860px; margin-left: auto; margin-right: auto; }
+.more-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 10px;
+}
+.more-head h2 { font-size: 15px; font-weight: 800; letter-spacing: .2px; }
+.more-head a { color: #98886e; font-size: 13px; font-weight: 600; text-decoration: none; }
+.more-head a:hover { color: #111; }
+.more .list { display: grid; gap: 6px; }
+.more .ep {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  align-items: center;
+  gap: 28px;
+  margin: 0 -16px;
+  padding: 16px;
+  border-radius: 20px;
+  transition: background .2s ease;
+}
+.more .ep:hover { background: rgba(255,255,255,.7); }
+.more .cover {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  background: #1a1a1a;
+  overflow: hidden;
+  box-shadow: 0 14px 40px rgba(44,42,39,.10);
+}
+.more .cover img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease; }
+.more .cover:hover img { transform: scale(1.03); }
+.more .cover .dur {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: rgba(0,0,0,.78);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.more .meta { margin-bottom: 6px; color: #e62117; font-size: 12px; font-weight: 650; }
+.more .title { font-size: 21px; line-height: 1.35; font-weight: 750; letter-spacing: -0.2px; margin-bottom: 6px; }
+.more .title a { color: inherit; text-decoration: none; }
+.more .title a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.more .tags { color: #756f66; font-size: 14px; line-height: 1.55; }
+
+
+@media (max-width: 960px) {
+  body { padding: 14px 16px 56px; }
+  .stage { grid-template-columns: 1fr; grid-template-areas: "player" "info" "rail" "more"; }
+  .rail-wrap { min-height: 0; margin-top: 20px; }
+  .rail { position: static; max-height: 460px; }
+  .info h1 { font-size: 22px; }
+  .more .list { gap: 20px; }
+  .more .ep { grid-template-columns: 1fr; gap: 14px; }
+  .clock .total { display: none; }
+  .poster .big-play { width: 56px; height: 56px; padding-left: 4px; }
+  .poster .big-play svg { width: 22px; height: 24px; }
+}

@@ -1,0 +1,250 @@
+// 从 assets/episodes.js 生成静态页面，改完 episodes.js 跑一次：node tools/build.mjs
+// - <slug>/index.html：每期的视频页，带独立的 title、描述、canonical、分享卡片和 VideoObject 结构化数据
+// - index.html 里 build:episodes 标记之间的期数列表
+// - sitemap.xml
+// 页面内容都是静态 HTML，搜索引擎和分享卡片不用执行 JS 就能读到；播放器交互在 assets/watch.js。
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const sandbox = { window: {} };
+vm.runInNewContext(fs.readFileSync(path.join(root, 'assets/episodes.js'), 'utf8'), sandbox);
+const site = sandbox.window.CODEX_SITE;
+const list = sandbox.window.CODEX_EPISODES;
+
+const GENERATED = '<!-- 由 tools/build.mjs 生成，别手改 -->';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const seconds = d => d.split(':').map(Number).reduce((a, b) => a * 60 + b, 0);
+const pageUrl = ep => `${site.url}${ep.slug}/`;
+const cover = ep => ep.youtube ? `https://i.ytimg.com/vi/${ep.youtube}/maxresdefault.jpg` : `${site.url}thumbs-tight/${ep.id}.jpg`;
+const FAVICON = `<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23111'/%3E%3Cpath d='M12.5 9.8v12.4a1 1 0 0 0 1.5.9l10-6.2a1 1 0 0 0 0-1.8l-10-6.2a1 1 0 0 0-1.5.9z' fill='%23fff'/%3E%3C/svg%3E">`;
+const PLAY_PATH = '<path d="M0 0.8v8.4a.8.8 0 0 0 1.2.7l7.2-4.2a.8.8 0 0 0 0-1.4L1.2.1A.8.8 0 0 0 0 .8z"/>';
+const PLAY_SM = `<svg width="9" height="10" viewBox="0 0 9 10" fill="#fff" aria-hidden="true">${PLAY_PATH}</svg>`;
+const BIG_PLAY = `<svg width="30" height="33" viewBox="0 0 9 10" fill="#fff" aria-hidden="true">${PLAY_PATH}</svg>`;
+
+// Google 视频结构化数据；章节写成 Clip，搜索结果里能出「关键时刻」
+function videoJsonLd(ep) {
+  const total = seconds(ep.duration);
+  const chapters = ep.chapters || [];
+  const data = {
+    '@context': 'https://schema.org',
+    '@type': 'VideoObject',
+    name: ep.title,
+    description: ep.description,
+    thumbnailUrl: [cover(ep)],
+    uploadDate: ep.published,
+    duration: `PT${Math.floor(total / 60)}M${total % 60}S`,
+    embedUrl: `https://www.youtube.com/embed/${ep.youtube}`,
+    url: pageUrl(ep),
+    inLanguage: 'zh-CN',
+  };
+  if (chapters.length) {
+    data.hasPart = chapters.map((c, k) => ({
+      '@type': 'Clip',
+      name: c.title,
+      startOffset: c.t,
+      endOffset: chapters[k + 1] ? chapters[k + 1].t : total,
+      url: `${pageUrl(ep)}?t=${c.t}`,
+    }));
+  }
+  return JSON.stringify(data, null, 2).replace(/</g, '\\u003c');
+}
+
+function episodePage(ep, i) {
+  const prev = list[i - 1], next = list[i + 1];
+  const chapters = ep.chapters || [];
+  const slides = `../${ep.slides}`;
+  const slidesStart = slides + (chapters[0] && chapters[0].tab ? `?tab=${chapters[0].tab}` : '');
+  // 更多视频：下一期、上一期在前，再按从新到旧补满 4 个
+  const others = [next, prev, ...list.slice().reverse()]
+    .filter((e, k, all) => e && e !== ep && all.indexOf(e) === k)
+    .slice(0, 4);
+  const more = others.map(e => `
+          <article class="ep">
+            <a class="cover" href="../${e.slug}/" aria-label="观看视频：${esc(e.title)}">
+              <img src="${esc(cover(e))}" alt="" loading="lazy">
+              ${e.youtube && e.duration ? `<span class="dur">${esc(e.duration)}</span>` : ''}
+            </a>
+            <div>
+              ${e === next ? '<div class="meta">下一期</div>' : e === prev ? '<div class="meta">上一期</div>' : ''}
+              <h3 class="title"><a href="../${e.slug}/">${esc(e.title)}</a></h3>
+              <div class="tags">${esc(e.tags)}</div>
+            </div>
+          </article>`).join('');
+  const rail = chapters.length ? `
+      <div class="rail-wrap"><div class="rail">
+        <h2 class="rail-head">章节</h2>
+        <div class="rail-list">${chapters.map(c => `
+          <button class="chapter">
+            <span class="time">${mmss(c.t)}</span>
+            <span class="name">${esc(c.title)}</span>
+            <span class="bar"><i></i></span>
+          </button>`).join('')}
+        </div>
+      </div></div>` : '';
+  const screen = ep.youtube ? `
+            <div id="player"></div>
+            <button class="poster" aria-label="播放视频">
+              <img src="${esc(cover(ep))}" alt="${esc(ep.title)}">
+              <span class="big-play">${BIG_PLAY}</span>
+            </button>` : `
+            <div class="poster pending">
+              <img src="../thumbs-tight/${esc(ep.id)}.jpg" alt="">
+              <div class="pending-label">视频制作中<a class="btn" href="${esc(slides)}">先看交互 Slides</a></div>
+            </div>`;
+  const controls = ep.youtube ? `
+          <div class="controls">
+            <button class="ctl" id="c-play" aria-label="播放"></button>
+            <span class="clock"><span id="c-now">0:00</span><span class="total"> / ${esc(ep.duration)}</span></span>
+            <div class="seek" id="c-seek" role="slider" aria-label="播放进度" tabindex="-1">
+              <div class="track"><div class="fill"></div></div>
+              <span class="knob"></span>
+              <span class="tip"></span>
+            </div>
+            <button class="ctl" id="c-rate" aria-label="播放速度">1×</button>
+            <button class="ctl" id="c-mute" aria-label="静音"></button>
+            <button class="ctl" id="c-full" aria-label="全屏"></button>
+          </div>` : '';
+  const ar = ep.size ? +(ep.size[0] / ep.size[1]).toFixed(4) : 1.7778;
+
+  return `<!DOCTYPE html>
+${GENERATED}
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${esc(ep.title)} · ${esc(site.title)}</title>
+<meta name="description" content="${esc(ep.description)}">
+<link rel="canonical" href="${pageUrl(ep)}">
+<meta property="og:type" content="video.other">
+<meta property="og:site_name" content="${esc(site.title)}">
+<meta property="og:title" content="${esc(ep.title)}">
+<meta property="og:description" content="${esc(ep.description)}">
+<meta property="og:url" content="${pageUrl(ep)}">
+<meta property="og:image" content="${esc(cover(ep))}">
+<meta name="twitter:card" content="summary_large_image">
+${FAVICON}
+<link rel="stylesheet" href="../assets/watch.css">
+${ep.youtube ? `<script type="application/ld+json">\n${videoJsonLd(ep)}\n</script>\n` : ''}</head>
+<body data-ep="${esc(ep.id)}">
+  <div class="container${chapters.length ? '' : ' solo'}" style="--ar: ${ar}">
+    <div class="topbar">
+      <a href="../">← 全部视频</a>
+      <a class="brand" href="../">${esc(site.title)}</a>
+    </div>
+    <div class="stage">
+      <div class="player-area">
+        <div class="player">
+          <div class="screen">${screen}
+          </div>${controls}
+        </div>
+      </div>${rail}
+      <div class="info">
+        <div>
+          <h1>${esc(ep.title)}</h1>
+          <div class="tags">${esc(ep.tags)}</div>
+        </div>
+        <div class="actions">
+          ${ep.youtube ? `<a class="btn primary yt" id="yt-btn" href="https://www.youtube.com/watch?v=${esc(ep.youtube)}" target="_blank" rel="noopener"><span class="yt-dot">${PLAY_SM}</span>在 YouTube 打开 ↗</a>` : ''}
+          <a class="btn" id="slides-btn" href="${esc(slidesStart)}">交互 Slides<small id="slides-tab"></small></a>
+          ${ep.article ? `<a class="btn" href="${esc(ep.article)}" target="_blank" rel="noopener">Blog Post ↗</a>` : ''}
+        </div>
+      </div>
+      <section class="more">
+        <div class="more-head"><h2>更多视频</h2><a href="../">全部 ${list.length} 期 →</a></div>
+        <div class="list">${more}
+        </div>
+      </section>
+    </div>
+  </div>
+<script src="../assets/episodes.js"></script>
+<script src="../assets/watch.js"></script>
+</body>
+</html>
+`;
+}
+
+// 首页：最新一期放顶部大卡（带看视频 / Slides / Blog 按钮），往期从新到旧，点封面或标题进视频页
+function indexCard(ep, featured) {
+  const local = `thumbs-tight/${ep.id}.jpg`;
+  const img = ep.youtube ? `https://i.ytimg.com/vi/${ep.youtube}/maxresdefault.jpg` : local;
+  const coverLink = `
+        <a class="cover" href="${ep.slug}/" aria-label="观看视频：${esc(ep.title)}">
+          <img src="${esc(img)}" alt=""${featured ? '' : ' loading="lazy"'} onerror="this.onerror=null;this.src='${esc(local)}'">
+          ${ep.youtube ? (ep.duration ? `<span class="dur">${esc(ep.duration)}</span>` : '') : '<span class="badge">视频制作中</span>'}
+        </a>`;
+  const text = `
+          <h3 class="title"><a href="${ep.slug}/">${esc(ep.title)}</a></h3>
+          <div class="tags">${esc(ep.tags)}</div>`;
+  const actions = `
+          <div class="actions">
+            ${ep.youtube ? `<a class="btn primary" href="${ep.slug}/"><span class="yt-dot">${PLAY_SM}</span>看视频</a>` : ''}
+            <a class="btn" href="${esc(ep.slides)}">交互 Slides</a>
+            ${ep.article ? `<a class="btn" href="${esc(ep.article)}" target="_blank" rel="noopener">Blog Post ↗</a>` : ''}
+          </div>`;
+  return featured
+    ? `
+      <article class="ep" id="${ep.slug}">${coverLink}
+        <div class="info"><div>${text}
+        </div>${actions}
+        </div>
+      </article>`
+    : `
+      <article class="ep" id="${ep.slug}">${coverLink}
+        <div>${text}
+        </div>
+      </article>`;
+}
+
+function indexList() {
+  const latest = list[list.length - 1];
+  const past = list.slice(0, -1).reverse();
+  return `
+    <section class="featured" id="featured">
+      <h2 class="section-label">最新一期</h2>${indexCard(latest, true)}
+    </section>
+    <section id="archive">
+      <h2 class="section-label">往期<small>${past.length} 期</small></h2>
+      <div class="list">${past.map(ep => indexCard(ep, false)).join('')}
+      </div>
+    </section>`;
+}
+
+function sitemap() {
+  const urls = [site.url, ...list.map(pageUrl)];
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.map(u => `  <url><loc>${u}</loc></url>`).join('\n')}
+</urlset>
+`;
+}
+
+// 1. 每期的视频页；slug 改名后留下的旧目录（带生成标记的）顺手删掉
+const slugs = new Set(list.map(ep => ep.slug));
+for (const dir of fs.readdirSync(root)) {
+  const file = path.join(root, dir, 'index.html');
+  if (!slugs.has(dir) && fs.existsSync(file) && fs.readFileSync(file, 'utf8').includes(GENERATED)) {
+    fs.rmSync(path.join(root, dir), { recursive: true });
+    console.log(`removed ${dir}/`);
+  }
+}
+list.forEach((ep, i) => {
+  if (!ep.slug) throw new Error(`${ep.id} 缺 slug`);
+  fs.mkdirSync(path.join(root, ep.slug), { recursive: true });
+  fs.writeFileSync(path.join(root, ep.slug, 'index.html'), episodePage(ep, i));
+});
+
+// 2. 首页列表
+const indexPath = path.join(root, 'index.html');
+const index = fs.readFileSync(indexPath, 'utf8');
+const marked = /(<!-- build:episodes[^>]*-->)[\s\S]*?(\n\s*<!-- \/build:episodes -->)/;
+if (!marked.test(index)) throw new Error('index.html 里找不到 build:episodes 标记');
+fs.writeFileSync(indexPath, index.replace(marked, (_, a, b) => a + indexList() + b));
+
+// 3. sitemap
+fs.writeFileSync(path.join(root, 'sitemap.xml'), sitemap());
+
+console.log(`built ${list.length} episode pages, index.html, sitemap.xml`);

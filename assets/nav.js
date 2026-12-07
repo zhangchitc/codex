@@ -30,7 +30,7 @@
     countView(site.counter, ep);
 
     // file:// 下目录不会自动打开 index.html
-    const home = new URL(location.protocol === 'file:' ? 'index.html' : '', root).href + (ep ? '#ep-' + ep.id : '');
+    const home = new URL(location.protocol === 'file:' ? 'index.html' : '', root).href + (ep ? '#' + ep.slug : '');
     const step = (target, label, glyph) => target
       ? `<a class="step" href="${esc(new URL(target.slides, root).href)}" data-tip="${label} · ${esc(target.title)}" aria-label="${label}：${esc(target.title)}">${glyph}</a>`
       : `<span class="step off" aria-hidden="true">${glyph}</span>`;
@@ -74,10 +74,11 @@
     syncFullscreen();
   }
 
-  // 播放页地址；有章节时从当前这一页对应的时间开始播
+  // 这一期视频页的地址；有章节时从当前这一页对应的时间开始播
   function watchUrl(ep, root, tab) {
     const chapter = tab && (ep.chapters || []).find(c => c.tab === tab);
-    return new URL(`watch.html?ep=${ep.id}${chapter ? `&t=${chapter.t}` : ''}`, root).href;
+    const page = `${ep.slug}/${location.protocol === 'file:' ? 'index.html' : ''}`;
+    return new URL(`${page}${chapter ? `?t=${chapter.t}` : ''}`, root).href;
   }
 
   // deck 标记当前页的方式不统一：aria-selected 或 .active
