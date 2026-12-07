@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Codex 工作原理</title>
+<meta name="description" content="「Codex 工作原理」系列视频：用图拆解 Codex 和大模型推理的底层机制，每期配一套交互式 slides。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23111'/%3E%3Cpath d='M12.5 9.8v12.4a1 1 0 0 0 1.5.9l10-6.2a1 1 0 0 0 0-1.8l-10-6.2a1 1 0 0 0-1.5.9z' fill='%23fff'/%3E%3C/svg%3E">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -11,16 +13,16 @@
     background: #f7f5ef;
     color: #111;
     font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
-    padding: 64px 24px 80px;
+    padding: 44px 24px 80px;
   }
-  .container { max-width: 980px; margin: 0 auto; }
-  header { text-align: center; margin-bottom: 56px; }
+  .container { max-width: 860px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 32px; }
   h1 {
     font-size: 40px;
     line-height: 1.15;
     font-weight: 900;
     letter-spacing: -.6px;
-    margin-bottom: 14px;
+    margin-bottom: 10px;
   }
   .sub {
     color: #756f66;
@@ -28,92 +30,157 @@
     line-height: 1.65;
     font-weight: 650;
   }
-  .list { display: grid; gap: 18px; }
-  a.row {
-    position: relative;
-    display: grid;
-    grid-template-columns: 380px 1fr auto;
-    min-height: 238px;
-    background: #fff;
-    border: 1px solid #ded9ce;
-    border-radius: 18px;
-    color: #111;
-    text-decoration: none;
-    overflow: hidden;
-    box-shadow: 0 18px 50px rgba(44,42,39,.06);
-    transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
-  }
-  a.row:hover {
-    transform: translateY(-2px);
-    border-color: #111;
-    box-shadow: 0 22px 70px rgba(44,42,39,.12);
-  }
-  .thumb {
-    aspect-ratio: 16 / 10;
-    min-height: 238px;
-    background: #eeeae1 center / cover no-repeat;
-    border-right: 1px solid #ded9ce;
-  }
-  .body {
+  .channels {
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
     justify-content: center;
-    padding: 30px 34px;
+    align-items: center;
+    gap: 10px 12px;
+    margin-top: 18px;
+    font-size: 14px;
+    color: #756f66;
   }
-  .title {
-    font-size: 28px;
-    line-height: 1.28;
-    font-weight: 700;
-    letter-spacing: -0.4px;
-    margin-bottom: 13px;
-  }
-  .desc {
-    align-self: flex-start;
-    border-radius: 999px;
-    background: #f1eee7;
-    color: #4f4a43;
-    padding: 8px 13px;
-    font-size: 16px;
-    line-height: 1.45;
-    font-weight: 500;
-  }
-  .arrow {
-    display: grid;
-    place-items: center;
-    padding: 0 30px;
-    color: #b5afa4;
-    font-size: 28px;
-    transition: transform .2s ease, color .2s ease;
-  }
-  a.row:hover .arrow { transform: translateX(4px); color: #111; }
-  .count {
-    position: absolute;
-    left: 10px;
-    bottom: 10px;
-    background: rgba(255, 255, 255, 0.92);
-    -webkit-backdrop-filter: saturate(140%) blur(6px);
-    backdrop-filter: saturate(140%) blur(6px);
-    border-radius: 999px;
-    padding: 5px 11px;
+  .channels a {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
-    box-shadow: 0 1px 4px rgba(20,20,19,0.10);
-    pointer-events: none;
-    z-index: 1;
+    gap: 8px;
+    height: 38px;
+    padding: 0 16px;
+    border: 1px solid #ded9ce;
+    border-radius: 999px;
+    background: #fff;
+    color: #111;
+    font-weight: 650;
+    text-decoration: none;
+    transition: border-color .2s ease;
   }
-  .count .num {
-    font-size: 13px;
+  .channels a:hover { border-color: #111; }
+  .channels a.yt { background: #111; border-color: #111; color: #fff; padding-left: 8px; }
+  .channels .hint { padding: 0 4px; }
+
+  .yt-dot {
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding-left: 2px;
+    border-radius: 50%;
+    background: #e62117;
+  }
+
+  .section-label {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: .2px;
+  }
+  .section-label small { color: #98886e; font-size: 13px; font-weight: 600; }
+
+  .ep { border-radius: 20px; scroll-margin-top: 24px; transition: background .2s ease, box-shadow .2s ease; }
+  .ep:target { background: #fff; box-shadow: 0 0 0 1px #111, 0 22px 70px rgba(44,42,39,.12); }
+
+  .cover {
+    position: relative;
+    display: block;
+    aspect-ratio: 16 / 9;
+    border-radius: 14px;
+    background: #1a1a1a;
+    overflow: hidden;
+    box-shadow: 0 14px 40px rgba(44,42,39,.10);
+  }
+  .cover img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform .35s ease;
+  }
+  .cover:hover img { transform: scale(1.03); }
+  .cover .dur, .cover .badge {
+    position: absolute;
+    padding: 4px 7px;
+    border-radius: 6px;
+    font-size: 12px;
     font-weight: 700;
-    color: #141413;
+    line-height: 1;
   }
-  .count .label {
-    font-size: 11px;
-    color: #98886e;
-    font-weight: 500;
+  .cover .dur {
+    right: 12px;
+    bottom: 12px;
+    background: rgba(0,0,0,.78);
+    color: #fff;
+    font-variant-numeric: tabular-nums;
   }
+  .cover .badge { left: 12px; top: 12px; background: #fff; color: #111; }
+
+  .title {
+    font-size: 21px;
+    line-height: 1.35;
+    font-weight: 750;
+    letter-spacing: -0.2px;
+    margin-bottom: 6px;
+  }
+  .title a { color: inherit; text-decoration: none; }
+  .title a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .tags {
+    color: #756f66;
+    font-size: 14px;
+    line-height: 1.55;
+    margin-bottom: 16px;
+  }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 34px;
+    padding: 0 13px;
+    border: 1px solid #ded9ce;
+    border-radius: 999px;
+    background: #fff;
+    color: #111;
+    font-size: 13px;
+    font-weight: 650;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: border-color .2s ease, background .2s ease;
+  }
+  .btn:hover { border-color: #111; }
+  .btn.primary { background: #111; border-color: #111; color: #fff; padding-left: 6px; }
+  .btn.primary:hover { background: #2a2a2a; }
+  .btn.primary .yt-dot { width: 22px; height: 22px; }
+
+  /* 最新一期：整幅封面 + 下方标题 */
+  .featured { margin-bottom: 56px; }
+  .featured .ep { margin: 0 -16px; padding: 16px; }
+  .featured .cover { border-radius: 18px; }
+  .featured .cover .dur { right: 20px; bottom: 20px; padding: 6px 9px; font-size: 14px; }
+  .featured .info {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px 32px;
+    flex-wrap: wrap;
+    padding-top: 16px;
+  }
+  .featured .title { font-size: 28px; letter-spacing: -.5px; }
+  .featured .tags { margin-bottom: 0; font-size: 15px; }
+
+  /* 往期：左封面右文字，一行一期 */
+  .list { display: grid; gap: 6px; }
+  .list .ep {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    align-items: center;
+    gap: 28px;
+    margin: 0 -16px;
+    padding: 16px;
+  }
+  .list .ep:hover { background: rgba(255,255,255,.7); }
+
   footer {
     text-align: center;
     margin-top: 72px;
@@ -123,10 +190,13 @@
   footer a { color: #111; text-decoration: none; }
   footer a:hover { text-decoration: underline; }
   @media (max-width: 760px) {
-    a.row { grid-template-columns: 1fr; }
-    .thumb { border-right: 0; border-bottom: 1px solid #ded9ce; }
-    .arrow { display: none; }
-    .count { left: 10px; bottom: auto; top: 10px; }
+    body { padding: 40px 16px 64px; }
+    h1 { font-size: 32px; }
+    .sub { font-size: 15px; }
+    .featured .title { font-size: 24px; }
+    .featured .cover .dur { right: 12px; bottom: 12px; padding: 4px 7px; font-size: 12px; }
+    .list { gap: 20px; }
+    .list .ep { grid-template-columns: 1fr; gap: 14px; }
   }
 </style>
 </head>
@@ -134,172 +204,70 @@
   <div class="container">
     <header>
       <h1>Codex 工作原理</h1>
-      <div class="sub">存放「Codex 工作原理」系列视频的交互式 HTML</div>
+      <div class="sub">用图拆解 Codex 和大模型推理的底层机制，每期配一套可以自己翻页的交互 slides</div>
+      <nav class="channels">
+        <a class="yt" href="https://www.youtube.com/@zhangchitc" target="_blank" rel="noopener"><span class="yt-dot"><svg width="10" height="11" viewBox="0 0 9 10" fill="#fff" aria-hidden="true"><path d="M0 0.8v8.4a.8.8 0 0 0 1.2.7l7.2-4.2a.8.8 0 0 0 0-1.4L1.2.1A.8.8 0 0 0 0 .8z"/></svg></span>YouTube 频道</a>
+        <a href="https://zhangchitc.com/" target="_blank" rel="noopener">English Blog ↗</a>
+        <span class="hint">小红书 / 抖音 / B站搜「张司机在路上」</span>
+      </nav>
     </header>
 
-    <main class="list">
-      <a class="row" data-id="069" href="069_reconnect/visual.html">
-        <div class="thumb" style="background-image:url('thumbs-tight/069.jpg')"></div>
-        <div class="body">
-          <div class="title">Reconnecting 背后的传输层问题</div>
-          <div class="desc">Responses API · WebSocket</div>
-        </div>
-        <div class="count"><span class="num">·</span><span class="label">点击</span></div>
-        <div class="arrow">→</div>
-      </a>
-
-      <a class="row" data-id="070" href="070_codex_trace/structure_diagram.html">
-        <div class="thumb" style="background-image:url('thumbs-tight/070.jpg')"></div>
-        <div class="body">
-          <div class="title">一句 hello 背后的 API 请求结构</div>
-          <div class="desc">Trace结构 · 系统提示词 · 注入上下文 · 工具定义</div>
-        </div>
-        <div class="count"><span class="num">·</span><span class="label">点击</span></div>
-        <div class="arrow">→</div>
-      </a>
-
-      <a class="row" data-id="072" href="072_codex_tokenizer/visual.html">
-        <div class="thumb" style="background-image:url('thumbs-tight/072.jpg')"></div>
-        <div class="body">
-          <div class="title">文字如何变成token</div>
-          <div class="desc">Tokenizer · 词表 · Byte Pair Encoding</div>
-        </div>
-        <div class="count"><span class="num">·</span><span class="label">点击</span></div>
-        <div class="arrow">→</div>
-      </a>
-      <a class="row" data-id="071" href="071_codex_cache/visual.html">
-        <div class="thumb" style="background-image:url('thumbs-tight/071.jpg')"></div>
-        <div class="body">
-          <div class="title">Codex 的前缀缓存如何节省token</div>
-          <div class="desc">Prompt Cache · KV Cache · Block Hash</div>
-        </div>
-        <div class="count"><span class="num">·</span><span class="label">点击</span></div>
-        <div class="arrow">→</div>
-      </a>
-
-      <a class="row" data-id="075" href="075_memory_gpu/visual.html">
-        <div class="thumb" style="background-image:url('thumbs-tight/075.jpg')"></div>
-        <div class="body">
-          <div class="title">KV Cache 到底占多少显存？</div>
-          <div class="desc">多头注意力 · MHA · MQA · GQA</div>
-        </div>
-        <div class="count"><span class="num">·</span><span class="label">点击</span></div>
-        <div class="arrow">→</div>
-      </a>
-
-      <a class="row" data-id="074" href="074_paged_attention/visual.html">
-        <div class="thumb" style="background-image:url('thumbs-tight/074.jpg')"></div>
-        <div class="body">
-          <div class="title">PagedAttention工作原理</div>
-          <div class="desc">显存碎片 · Paging · KV Cache · vLLM</div>
-        </div>
-        <div class="count"><span class="num">·</span><span class="label">点击</span></div>
-        <div class="arrow">→</div>
-      </a>
-
-      <a class="row" data-id="078" href="078_flash_attention/visual.html">
-        <div class="thumb" style="background-image:url('thumbs-tight/078.jpg')"></div>
-        <div class="body">
-          <div class="title">FlashAttention为什么更快？</div>
-          <div class="desc">HBM · SRAM · Kernel Fusion · 在线 Softmax · 分块 Tiling</div>
-        </div>
-        <div class="count"><span class="num">·</span><span class="label">点击</span></div>
-        <div class="arrow">→</div>
-      </a>
-
-      <a class="row" data-id="079" href="079_moe/visual.html">
-        <div class="thumb" style="background-image:url('thumbs-tight/079.jpg')"></div>
-        <div class="body">
-          <div class="title">MoE架构如何让模型参数越做越大</div>
-          <div class="desc">FFN · Router · Top-K · 负载均衡</div>
-        </div>
-        <div class="count"><span class="num">·</span><span class="label">点击</span></div>
-        <div class="arrow">→</div>
-      </a>
-
-      <a class="row" data-id="081" href="081_position_encode/visual.html">
-        <div class="thumb" style="background-image:url('thumbs-tight/081.jpg')"></div>
-        <div class="body">
-          <div class="title">Transformer为什么需要位置编码</div>
-          <div class="desc">自注意力 · 二进制 · 正弦位置编码 · 相对位置</div>
-        </div>
-        <div class="count"><span class="num">·</span><span class="label">点击</span></div>
-        <div class="arrow">→</div>
-      </a>
-
-      <a class="row" data-id="082" href="082_rope/visual.html">
-        <div class="thumb" style="background-image:url('thumbs-tight/082.jpg')"></div>
-        <div class="body">
-          <div class="title">RoPE 旋转位置编码好在哪里</div>
-          <div class="desc">RoPE · 旋转矩阵 · 正弦位置编码 · 相对位置</div>
-        </div>
-        <div class="count"><span class="num">·</span><span class="label">点击</span></div>
-        <div class="arrow">→</div>
-      </a>
-
-      <a class="row" data-id="083" href="083_radix_attention/visual.html">
-        <div class="thumb" style="background-image:url('thumbs-tight/083.jpg')"></div>
-        <div class="body">
-          <div class="title">SGLang的核心机制 RadixAttention</div>
-          <div class="desc">Radix Tree · KV Cache · 物理槽位 · LRU</div>
-        </div>
-        <div class="count"><span class="num">·</span><span class="label">点击</span></div>
-        <div class="arrow">→</div>
-      </a>
-
-      <a class="row" data-id="084" href="084_continuous_batching/visual.html">
-        <div class="thumb" style="background-image:url('thumbs-tight/084.jpg')"></div>
-        <div class="body">
-          <div class="title">Continuous Batching如何实现高并发推理</div>
-          <div class="desc">Prefill · Decode · Ragged Batching · cu_seqlens</div>
-        </div>
-        <div class="count"><span class="num">·</span><span class="label">点击</span></div>
-        <div class="arrow">→</div>
-      </a>
-
-      <a class="row" data-id="085" href="085_mla/visual.html">
-        <div class="thumb" style="background-image:url('thumbs-tight/085.jpg')"></div>
-        <div class="body">
-          <div class="title">DeepSeek MLA 工作原理</div>
-          <div class="desc">低秩联合压缩 · 矩阵吸收 · 解耦 RoPE · KV Cache</div>
-        </div>
-        <div class="count"><span class="num">·</span><span class="label">点击</span></div>
-        <div class="arrow">→</div>
-      </a>
-
-    </main>
+    <section class="featured" id="featured"></section>
+    <section id="archive"></section>
+    <noscript>列表需要 JavaScript。也可以直接浏览源仓库：<a href="https://github.com/zhangchitc/codex">github.com/zhangchitc/codex</a></noscript>
 
     <footer>
       源仓库：<a href="https://github.com/zhangchitc/codex">github.com/zhangchitc/codex</a>
     </footer>
   </div>
+<script src="assets/episodes.js"></script>
 <script>
 (function() {
-  const NS = 'codex-demos-zhangchi';
-  const API = 'https://abacus.jasoncameron.dev';
-  const rows = document.querySelectorAll('a.row[data-id]');
+  const list = window.CODEX_EPISODES || [];
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const PLAY_SM = '<svg width="9" height="10" viewBox="0 0 9 10" fill="#fff" aria-hidden="true"><path d="M0 0.8v8.4a.8.8 0 0 0 1.2.7l7.2-4.2a.8.8 0 0 0 0-1.4L1.2.1A.8.8 0 0 0 0 .8z"/></svg>';
 
-  rows.forEach(async (a) => {
-    const id = a.dataset.id;
-    const numEl = a.querySelector('.count .num');
-    try {
-      const r = await fetch(`${API}/get/${NS}/${id}`);
-      if (r.ok) {
-        const d = await r.json();
-        numEl.textContent = (d && typeof d.value === 'number') ? d.value : 0;
-      } else {
-        numEl.textContent = '0';
-      }
-    } catch (e) {
-      numEl.textContent = '0';
-    }
+  // 有视频就进站内播放页；视频上线前：封面用 slides 截图，主链接换成 slides
+  function render(ep, featured) {
+    const local = `thumbs-tight/${ep.id}.jpg`;
+    const video = ep.youtube ? `watch.html?ep=${ep.id}` : null;
+    const main = video || ep.slides;
+    const cover = `
+      <a class="cover" href="${esc(main)}" aria-label="${video ? '观看视频' : '打开 slides'}：${esc(ep.title)}">
+        <img src="${esc(video ? `https://i.ytimg.com/vi/${ep.youtube}/maxresdefault.jpg` : local)}" alt=""${featured ? '' : ' loading="lazy"'}
+             onerror="this.onerror=null;this.src='${esc(local)}'">
+        ${video ? '' : '<span class="badge">视频制作中</span>'}
+        ${video && ep.duration ? `<span class="dur">${esc(ep.duration)}</span>` : ''}
+      </a>`;
+    const text = `
+      <h3 class="title"><a href="${esc(main)}">${esc(ep.title)}</a></h3>
+      <div class="tags">${esc(ep.tags)}</div>`;
+    const actions = `
+      <div class="actions">
+        ${video ? `<a class="btn primary" href="${esc(video)}"><span class="yt-dot">${PLAY_SM}</span>看视频</a>` : ''}
+        <a class="btn" href="${esc(ep.slides)}">交互 Slides</a>
+        ${ep.article ? `<a class="btn" href="${esc(ep.article)}" target="_blank" rel="noopener">Blog Post ↗</a>` : ''}
+      </div>`;
+    return featured
+      ? `<article class="ep" id="ep-${esc(ep.id)}">${cover}<div class="info"><div>${text}</div>${actions}</div></article>`
+      : `<article class="ep" id="ep-${esc(ep.id)}">${cover}<div>${text}${actions}</div></article>`;
+  }
 
-    a.addEventListener('click', () => {
-      const cur = parseInt(numEl.textContent, 10);
-      if (!isNaN(cur)) numEl.textContent = cur + 1;
-      fetch(`${API}/hit/${NS}/${id}`, { keepalive: true }).catch(() => {});
-    });
-  });
+  // episodes.js 按发布顺序追加，首页倒过来：最新一期放顶部大卡，往期从新到旧
+  const latest = list[list.length - 1];
+  const past = list.slice(0, -1).reverse();
+  if (latest) {
+    document.getElementById('featured').innerHTML =
+      `<h2 class="section-label">最新一期</h2>${render(latest, true)}`;
+  }
+  if (past.length) {
+    document.getElementById('archive').innerHTML =
+      `<h2 class="section-label">往期<small>${past.length} 期</small></h2><div class="list">${past.map(ep => render(ep, false)).join('')}</div>`;
+  }
+
+  // 从 slides 页点「全部视频」回来时定位到那一期
+  const target = location.hash && document.getElementById(location.hash.slice(1));
+  if (target) target.scrollIntoView();
 })();
 </script>
 </body>

@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Codex 工作原理</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23111'/%3E%3Cpath d='M12.5 9.8v12.4a1 1 0 0 0 1.5.9l10-6.2a1 1 0 0 0 0-1.8l-10-6.2a1 1 0 0 0-1.5.9z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: #f7f5ef;
+    color: #111;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
+    padding: 20px 28px 72px;
+  }
+  a { color: inherit; }
+  /* --ar 是成片宽高比。整页宽度按窗口高度收敛：4:3 左右的视频撑满整列会太高，标题被挤出首屏 */
+  .container {
+    --ar: 1.778;
+    max-width: min(1320px, max(900px, calc((100vh - 214px) * var(--ar) + 380px)));
+    margin: 0 auto;
+  }
+
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 18px;
+    font-size: 14px;
+    font-weight: 650;
+  }
+  .topbar a { text-decoration: none; color: #756f66; }
+  .topbar a:hover { color: #111; }
+  .topbar .brand { color: #111; font-weight: 850; }
+
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    grid-template-areas: "player rail" "info ." "more more";
+    gap: 0 20px;
+  }
+  .player-area { grid-area: player; }
+  .rail-wrap { grid-area: rail; }
+  .info { grid-area: info; }
+  .more { grid-area: more; }
+  /* 没有章节的期数不显示右栏，播放器单独一列 */
+  .container.solo { max-width: min(1100px, max(720px, calc((100vh - 214px) * var(--ar)))); }
+  .solo .stage { grid-template-columns: minmax(0, 1fr); grid-template-areas: "player" "info" "more"; }
+
+  /* 播放器：视频框严格按成片比例，四周不留黑边；YouTube 自带控制条关掉，
+     换成视频下方的控制栏，进度条就不会压住画面 */
+  .player {
+    background: #000;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 18px 50px rgba(44,42,39,.12);
+  }
+  .screen { position: relative; }
+  .screen::before { content: ""; display: block; padding-top: calc(100% / var(--ar)); }
+  .screen iframe, .screen #player { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+  /* 开播前的封面：完整显示 16:9 封面，点了才加载播放器 */
+  .poster {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    border: 0;
+    background: #000;
+    cursor: pointer;
+  }
+  .poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .poster .big-play {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 76px;
+    height: 76px;
+    padding-left: 6px;
+    border-radius: 50%;
+    background: #e62117;
+    box-shadow: 0 8px 28px rgba(0,0,0,.35);
+    transition: transform .2s ease;
+  }
+  .poster:hover .big-play { transform: scale(1.08); }
+  .poster.pending { cursor: default; }
+  .poster.pending img { opacity: .5; object-fit: cover; }
+  .poster .pending-label { position: relative; display: grid; gap: 14px; justify-items: center; color: #fff; font-size: 16px; font-weight: 700; }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 46px;
+    padding: 0 8px;
+    background: #161615;
+    color: #f4f3ef;
+    font-size: 13px;
+    font-weight: 650;
+    user-select: none;
+  }
+  .ctl {
+    display: grid;
+    place-items: center;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .ctl:hover { background: rgba(255,255,255,.1); }
+  .ctl:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+  .ctl svg { display: block; }
+  .clock { padding: 0 8px; color: #c9c4b9; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .seek { position: relative; flex: 1; height: 34px; margin: 0 6px; cursor: pointer; touch-action: none; }
+  .seek .track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 4px;
+    margin-top: -2px;
+    border-radius: 2px;
+    background: rgba(255,255,255,.2);
+    transition: height .15s ease, margin-top .15s ease;
+  }
+  .seek:hover .track, .seek.dragging .track { height: 6px; margin-top: -3px; }
+  .seek .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: inherit; background: #e62117; }
+  .seek .knob {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 13px;
+    height: 13px;
+    margin: -6.5px 0 0 -6.5px;
+    border-radius: 50%;
+    background: #e62117;
+    transform: scale(0);
+    transition: transform .15s ease;
+  }
+  .seek:hover .knob, .seek.dragging .knob { transform: scale(1); }
+  /* 章节分隔：在进度条上切一道缝 */
+  .seek .tick { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: #161615; }
+  .seek .tip {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    padding: 6px 9px;
+    border-radius: 7px;
+    background: rgba(22,22,21,.95);
+    color: #f4f3ef;
+    font-size: 12px;
+    white-space: nowrap;
+    transform: translateX(-50%);
+    pointer-events: none;
+    opacity: 0;
+    box-shadow: 0 4px 14px rgba(0,0,0,.25);
+  }
+  .seek .tip b { color: #c9c4b9; font-weight: 600; margin-right: 6px; font-variant-numeric: tabular-nums; }
+  .seek:hover .tip, .seek.dragging .tip { opacity: 1; }
+
+  .player:fullscreen { display: flex; flex-direction: column; border-radius: 0; }
+  .player:fullscreen .screen { flex: 1; }
+  .player:fullscreen .screen::before { display: none; }
+
+  .local-hint { margin-top: 10px; color: #a0522d; font-size: 13px; }
+
+  /* 章节栏：和播放器等高，内容多了在栏内滚动 */
+  .rail-wrap { position: relative; min-height: 320px; }
+  .rail {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+    border: 1px solid #ded9ce;
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .rail-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 14px 16px 10px;
+    border-bottom: 1px solid #eee9df;
+    font-size: 14px;
+    font-weight: 800;
+  }
+  .rail-list { flex: 1; overflow-y: auto; padding: 6px; }
+
+  .chapter {
+    position: relative;
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 2px 8px;
+    width: 100%;
+    padding: 10px 10px 11px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    overflow: hidden;
+  }
+  .chapter:hover { background: #f7f5ef; }
+  .chapter .time {
+    padding-top: 1px;
+    color: #98886e;
+    font: 650 12px/1.5 "SF Mono", Menlo, monospace;
+  }
+  .chapter .name { font-size: 14px; font-weight: 750; line-height: 1.45; }
+  .chapter .bar {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 4px;
+    height: 2px;
+    border-radius: 2px;
+    background: #eee9df;
+    display: none;
+  }
+  .chapter .bar i { display: block; height: 100%; width: var(--p, 0%); border-radius: inherit; background: #e62117; }
+  .chapter.active { background: #f1eee7; }
+  .chapter.active .time { color: #e62117; }
+  .chapter.active .bar { display: block; }
+
+  .info {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 16px 32px;
+    margin-top: 20px;
+  }
+  .info h1 { font-size: 26px; line-height: 1.3; font-weight: 850; letter-spacing: -.4px; }
+  .info .tags { margin-top: 6px; color: #756f66; font-size: 14px; line-height: 1.55; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 36px;
+    padding: 0 14px;
+    border: 1px solid #ded9ce;
+    border-radius: 999px;
+    background: #fff;
+    color: #111;
+    font-size: 13px;
+    font-weight: 650;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: border-color .2s ease, background .2s ease;
+  }
+  .btn:hover { border-color: #111; }
+  .btn.primary { background: #111; border-color: #111; color: #fff; }
+  .btn.primary:hover { background: #2a2a2a; }
+  .btn small { color: #98886e; font-weight: 600; }
+  .btn.primary small { color: #b9b3a8; }
+
+  /* 更多视频：封面、字号、行距与首页「往期」列表一致（index.html 的 .list .ep），改一边记得同步另一边 */
+  .more { margin-top: 36px; padding-top: 24px; border-top: 1px solid #e6e1d6; }
+  .more-head, .more .list { max-width: 860px; margin-left: auto; margin-right: auto; }
+  .more-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+  }
+  .more-head h2 { font-size: 15px; font-weight: 800; letter-spacing: .2px; }
+  .more-head a { color: #98886e; font-size: 13px; font-weight: 600; text-decoration: none; }
+  .more-head a:hover { color: #111; }
+  .more .list { display: grid; gap: 6px; }
+  .more .ep {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    align-items: center;
+    gap: 28px;
+    margin: 0 -16px;
+    padding: 16px;
+    border-radius: 20px;
+    transition: background .2s ease;
+  }
+  .more .ep:hover { background: rgba(255,255,255,.7); }
+  .more .cover {
+    position: relative;
+    display: block;
+    aspect-ratio: 16 / 9;
+    border-radius: 14px;
+    background: #1a1a1a;
+    overflow: hidden;
+    box-shadow: 0 14px 40px rgba(44,42,39,.10);
+  }
+  .more .cover img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease; }
+  .more .cover:hover img { transform: scale(1.03); }
+  .more .cover .dur {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    padding: 4px 7px;
+    border-radius: 6px;
+    background: rgba(0,0,0,.78);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .more .meta { margin-bottom: 6px; color: #e62117; font-size: 12px; font-weight: 650; }
+  .more .title { font-size: 21px; line-height: 1.35; font-weight: 750; letter-spacing: -0.2px; margin-bottom: 6px; }
+  .more .title a { color: inherit; text-decoration: none; }
+  .more .title a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .more .tags { color: #756f66; font-size: 14px; line-height: 1.55; }
+
+  .missing { padding: 120px 0; text-align: center; color: #756f66; font-size: 16px; }
+  .missing a { color: #111; font-weight: 700; }
+
+  @media (max-width: 960px) {
+    body { padding: 14px 16px 56px; }
+    .stage { grid-template-columns: 1fr; grid-template-areas: "player" "info" "rail" "more"; }
+    .rail-wrap { min-height: 0; margin-top: 20px; }
+    .rail { position: static; max-height: 460px; }
+    .info h1 { font-size: 22px; }
+    .more .list { gap: 20px; }
+    .more .ep { grid-template-columns: 1fr; gap: 14px; }
+    .clock .total { display: none; }
+    .poster .big-play { width: 56px; height: 56px; padding-left: 4px; }
+    .poster .big-play svg { width: 22px; height: 24px; }
+  }
+</style>
+</head>
+<body>
+  <div class="container" id="app"></div>
+<script src="assets/episodes.js"></script>
+<script>
+(function() {
+  const list = window.CODEX_EPISODES || [];
+  const site = window.CODEX_SITE || {};
+  const app = document.getElementById('app');
+  const params = new URLSearchParams(location.search);
+  const i = list.findIndex(e => e.id === params.get('ep'));
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+  if (i < 0) {
+    app.innerHTML = '<p class="missing">没有找到这一期。<a href="./">回到全部视频</a></p>';
+    return;
+  }
+
+  const ep = list[i];
+  const prev = list[i - 1], next = list[i + 1];
+  const chapters = ep.chapters || [];
+  const slidesAt = c => ep.slides + (c && c.tab ? `?tab=${c.tab}` : '');
+  const startAt = Math.max(0, parseInt(params.get('t'), 10) || 0);
+  document.title = `${ep.title} · ${site.title || 'Codex 工作原理'}`;
+  if (ep.size) app.style.setProperty('--ar', ep.size[0] / ep.size[1]);
+
+  const icon = d => `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${d}</svg>`;
+  const ICONS = {
+    play: icon('<path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/>'),
+    pause: icon('<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>'),
+    volume: icon('<path d="M4 9.5v5a1 1 0 0 0 1 1h3l4.4 3.6a.6.6 0 0 0 1-.46V5.36a.6.6 0 0 0-1-.46L8 8.5H5a1 1 0 0 0-1 1z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'),
+    muted: icon('<path d="M4 9.5v5a1 1 0 0 0 1 1h3l4.4 3.6a.6.6 0 0 0 1-.46V5.36a.6.6 0 0 0-1-.46L8 8.5H5a1 1 0 0 0-1 1z"/><path d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'),
+    full: icon('<path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'),
+    exit: icon('<path d="M9 4v4a1 1 0 0 1-1 1H4M20 9h-4a1 1 0 0 1-1-1V4M15 20v-4a1 1 0 0 1 1-1h4M4 15h4a1 1 0 0 1 1 1v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'),
+  };
+  const BIG_PLAY = '<svg width="30" height="33" viewBox="0 0 9 10" fill="#fff" aria-hidden="true"><path d="M0 0.8v8.4a.8.8 0 0 0 1.2.7l7.2-4.2a.8.8 0 0 0 0-1.4L1.2.1A.8.8 0 0 0 0 .8z"/></svg>';
+
+  const rail = chapters.length ? `
+    <div class="rail-wrap"><div class="rail">
+      <div class="rail-head">章节</div>
+      <div class="rail-list">${chapters.map((c, k) => `
+        <button class="chapter" data-k="${k}">
+          <span class="time">${mmss(c.t)}</span>
+          <span class="name">${esc(c.title)}</span>
+          <span class="bar"><i></i></span>
+        </button>`).join('')}
+      </div>
+    </div></div>` : '';
+  if (!chapters.length) app.classList.add('solo');
+
+  // 更多视频：下一期、上一期在前，再按从新到旧补满 4 个
+  const others = [next, prev, ...list.slice().reverse()]
+    .filter((e, k, all) => e && e !== ep && all.indexOf(e) === k)
+    .slice(0, 4);
+  // 尺寸和首页的往期行一致：封面 + 期号 + 标题 + 标签
+  const cards = others.map(e => {
+    const main = e.youtube ? `watch.html?ep=${esc(e.id)}` : esc(e.slides);
+    return `
+    <article class="ep">
+      <a class="cover" href="${main}" aria-label="${e.youtube ? '观看视频' : '打开 slides'}：${esc(e.title)}">
+        <img src="${esc(e.youtube ? `https://i.ytimg.com/vi/${e.youtube}/maxresdefault.jpg` : `thumbs-tight/${e.id}.jpg`)}" alt="" loading="lazy">
+        ${e.youtube && e.duration ? `<span class="dur">${esc(e.duration)}</span>` : ''}
+      </a>
+      <div>
+        ${e === next ? '<div class="meta">下一期</div>' : e === prev ? '<div class="meta">上一期</div>' : ''}
+        <h3 class="title"><a href="${main}">${esc(e.title)}</a></h3>
+        <div class="tags">${esc(e.tags)}</div>
+      </div>
+    </article>`;
+  }).join('');
+
+  const screen = ep.youtube
+    ? `<div id="player"></div>
+       <button class="poster" aria-label="播放视频">
+         <img src="https://i.ytimg.com/vi/${esc(ep.youtube)}/maxresdefault.jpg" alt="">
+         <span class="big-play">${BIG_PLAY}</span>
+       </button>`
+    : `<div class="poster pending">
+         <img src="thumbs-tight/${esc(ep.id)}.jpg" alt="">
+         <div class="pending-label">视频制作中<a class="btn" href="${esc(ep.slides)}">先看交互 Slides</a></div>
+       </div>`;
+
+  const controls = ep.youtube ? `
+    <div class="controls">
+      <button class="ctl" id="c-play" aria-label="播放">${ICONS.play}</button>
+      <span class="clock"><span id="c-now">${mmss(startAt)}</span><span class="total"> / ${esc(ep.duration || '')}</span></span>
+      <div class="seek" id="c-seek" role="slider" aria-label="播放进度" tabindex="-1">
+        <div class="track"><div class="fill"></div></div>
+        <span class="knob"></span>
+        <span class="tip"></span>
+      </div>
+      <button class="ctl" id="c-rate" aria-label="播放速度">1×</button>
+      <button class="ctl" id="c-mute" aria-label="静音">${ICONS.volume}</button>
+      <button class="ctl" id="c-full" aria-label="全屏">${ICONS.full}</button>
+    </div>` : '';
+
+  app.innerHTML = `
+    <div class="topbar">
+      <a href="./">← 全部视频</a>
+      <a class="brand" href="./">${esc(site.title || 'Codex 工作原理')}</a>
+    </div>
+    <div class="stage">
+      <div class="player-area">
+        <div class="player"><div class="screen">${screen}</div>${controls}</div>
+        ${ep.youtube && location.protocol === 'file:' ? '<p class="local-hint">本地用 file:// 打开时 YouTube 播放器加载不了（嵌入需要 Referer），请起一个本地服务预览。</p>' : ''}
+      </div>
+      ${rail}
+      <div class="info">
+        <div>
+          <h1>${esc(ep.title)}</h1>
+          <div class="tags">${esc(ep.tags)}</div>
+        </div>
+        <div class="actions">
+          <a class="btn primary" id="slides-btn" href="${esc(slidesAt(chapters[0]))}">交互 Slides<small id="slides-tab"></small></a>
+          ${ep.article ? `<a class="btn" href="${esc(ep.article)}" target="_blank" rel="noopener">Blog Post ↗</a>` : ''}
+        </div>
+      </div>
+      <section class="more">
+        <div class="more-head"><h2>更多视频</h2><a href="./">全部 ${list.length} 期 →</a></div>
+        <div class="list">${cards}</div>
+      </section>
+    </div>`;
+
+  if (!ep.youtube) return;
+
+  const $ = id => document.getElementById(id);
+  const shell = document.querySelector('.player');
+  const poster = document.querySelector('.poster');
+  const items = [...document.querySelectorAll('.chapter')];
+  const listEl = document.querySelector('.rail-list');
+  const seek = $('c-seek'), fill = seek.querySelector('.fill'), knob = seek.querySelector('.knob'), tip = seek.querySelector('.tip');
+  const [mm, ss] = (ep.duration || '0:00').split(':').map(Number);
+  let duration = mm * 60 + ss;
+  let player = null, ready = false, wanted = null, timer = null, current = -1, dragging = false;
+
+  // 进度条上的章节分隔
+  chapters.slice(1).forEach(c => {
+    const t = document.createElement('i');
+    t.className = 'tick';
+    t.dataset.t = c.t;
+    seek.querySelector('.track').appendChild(t);
+  });
+  const layoutTicks = () => seek.querySelectorAll('.tick').forEach(t => { t.style.left = `${t.dataset.t / duration * 100}%`; });
+  layoutTicks();
+
+  // 当前章节：最后一个起点不晚于播放时间的章节；顺带更新「交互 Slides」指向的那一页
+  function syncChapters(t) {
+    if (!chapters.length) return;
+    let k = 0;
+    while (k + 1 < chapters.length && chapters[k + 1].t <= t) k++;
+    const end = chapters[k + 1] ? chapters[k + 1].t : duration;
+    items[k].style.setProperty('--p', `${Math.min(100, Math.max(0, (t - chapters[k].t) / (end - chapters[k].t) * 100))}%`);
+    if (k === current) return;
+    if (items[current]) items[current].classList.remove('active');
+    items[k].classList.add('active');
+    current = k;
+    const top = items[k].offsetTop - listEl.offsetTop;
+    if (top < listEl.scrollTop || top + items[k].offsetHeight > listEl.scrollTop + listEl.clientHeight) {
+      listEl.scrollTo({ top: top - 8, behavior: 'smooth' });
+    }
+    $('slides-btn').href = slidesAt(chapters[k]);
+    $('slides-tab').textContent = chapters[k].tab ? `第 ${chapters[k].tab} 页` : '';
+  }
+
+  function render(t) {
+    const p = `${Math.min(100, t / duration * 100)}%`;
+    fill.style.width = p;
+    knob.style.left = p;
+    $('c-now').textContent = mmss(t);
+    syncChapters(t);
+  }
+
+  function tick() {
+    if (!ready || dragging) return;
+    const t = player.getCurrentTime();
+    duration = player.getDuration() || duration;
+    render(t);
+    const playing = player.getPlayerState() === YT.PlayerState.PLAYING;
+    $('c-play').innerHTML = playing ? ICONS.pause : ICONS.play;
+    $('c-play').setAttribute('aria-label', playing ? '暂停' : '播放');
+    $('c-mute').innerHTML = player.isMuted() ? ICONS.muted : ICONS.volume;
+  }
+
+  // 播放器在第一次点播放时才创建；在那之前的跳转先记下来
+  function play(t) {
+    if (ready) {
+      if (t != null) player.seekTo(t, true);
+      player.playVideo();
+      if (t != null) render(t);
+      return;
+    }
+    wanted = t != null ? t : startAt;
+    render(wanted);
+    if (window.YT && YT.Player) create();
+  }
+
+  function create() {
+    if (player || wanted == null) return;
+    poster.remove();
+    player = new YT.Player('player', {
+      videoId: ep.youtube,
+      playerVars: { controls: 0, rel: 0, playsinline: 1, autoplay: 1, start: Math.floor(wanted) },
+      events: {
+        onReady: () => {
+          ready = true;
+          layoutTicks();
+          player.playVideo();
+          tick();
+        },
+        onStateChange: (e) => {
+          clearInterval(timer);
+          if (e.data === YT.PlayerState.PLAYING) timer = setInterval(tick, 250);
+          tick();
+        },
+      },
+    });
+  }
+  window.onYouTubeIframeAPIReady = create;
+
+  const toggle = () => {
+    if (ready && player.getPlayerState() === YT.PlayerState.PLAYING) player.pauseVideo();
+    else play();
+  };
+  poster.addEventListener('click', () => play());
+  $('c-play').addEventListener('click', toggle);
+  items.forEach((el, k) => el.addEventListener('click', () => play(chapters[k].t)));
+
+  const RATES = [1, 1.25, 1.5, 2, 0.75];
+  $('c-rate').addEventListener('click', () => {
+    if (!ready) return;
+    const r = RATES[(RATES.indexOf(player.getPlaybackRate()) + 1) % RATES.length];
+    player.setPlaybackRate(r);
+    $('c-rate').textContent = `${r}×`;
+  });
+  $('c-mute').addEventListener('click', () => {
+    if (!ready) return;
+    player.isMuted() ? player.unMute() : player.mute();
+    setTimeout(tick, 50);
+  });
+
+  if (document.fullscreenEnabled) {
+    $('c-full').addEventListener('click', () => {
+      (document.fullscreenElement ? document.exitFullscreen() : shell.requestFullscreen()).catch(() => {});
+    });
+    document.addEventListener('fullscreenchange', () => {
+      $('c-full').innerHTML = document.fullscreenElement ? ICONS.exit : ICONS.full;
+    });
+  } else {
+    $('c-full').remove();
+  }
+
+  // 进度条：悬停显示时间和章节名，按下拖动跳转
+  const timeAt = x => {
+    const r = seek.getBoundingClientRect();
+    return Math.min(1, Math.max(0, (x - r.left) / r.width)) * duration;
+  };
+  const showTip = t => {
+    const c = chapters.filter(c => c.t <= t).pop();
+    tip.innerHTML = `<b>${mmss(t)}</b>${c ? esc(c.title) : ''}`;
+    tip.style.left = `${t / duration * 100}%`;
+  };
+  seek.addEventListener('pointermove', e => {
+    const t = timeAt(e.clientX);
+    showTip(t);
+    if (dragging) {
+      render(t);
+      if (ready) player.seekTo(t, false);
+    }
+  });
+  seek.addEventListener('pointerdown', e => {
+    dragging = true;
+    seek.classList.add('dragging');
+    seek.setPointerCapture(e.pointerId);
+    const t = timeAt(e.clientX);
+    showTip(t);
+    render(t);
+  });
+  const release = e => {
+    if (!dragging) return;
+    dragging = false;
+    seek.classList.remove('dragging');
+    play(timeAt(e.clientX));
+  };
+  seek.addEventListener('pointerup', release);
+  seek.addEventListener('pointercancel', () => { dragging = false; seek.classList.remove('dragging'); });
+
+  // 空格播放/暂停，←/→ 快退快进 5 秒。焦点停在章节按钮上时也一样，免得空格又触发一次跳转
+  document.addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest('input, textarea, select, a')) return;
+    if (e.key === ' ' || e.key === 'k') {
+      e.preventDefault();
+      toggle();
+    } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && ready) {
+      e.preventDefault();
+      play(Math.min(duration, Math.max(0, player.getCurrentTime() + (e.key === 'ArrowLeft' ? -5 : 5))));
+    }
+  });
+
+  render(startAt);
+  const api = document.createElement('script');
+  api.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(api);
+})();
+</script>
+</body>
+</html>
