@@ -74,7 +74,7 @@ uv run tools/chapters.py ~/content/NNN_topic/NNN_topic.mp4 .playwright-cli/tabsN
 
 ## 录屏
 
-slides 页的导航条不会出现在录屏里：浏览器全屏时隐藏，鼠标 3 秒不动时淡出。要彻底不显示，在 URL 后加 `?rec`。
+slides 页的导航条平时一直显示，浏览器全屏时隐藏，所以全屏录屏不会入镜。要彻底不显示，在 URL 后加 `?rec`。
 
 ## 当前内容
 

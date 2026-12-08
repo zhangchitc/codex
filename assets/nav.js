@@ -1,6 +1,6 @@
 // slides 页右下角的跨期导航：全部视频 / 上一期 / 下一期 / 看视频 / 英文文章。
 // 每个 slides 页在 </body> 前引一行：<script src="../assets/nav.js"></script>
-// 录屏不入镜：URL 带 ?rec 时不渲染；浏览器全屏时隐藏；鼠标 3 秒不动就淡出。
+// 平时一直显示；录屏不入镜：URL 带 ?rec 时不渲染，浏览器全屏时隐藏。
 // ?tab=N 直接打开第 N 页（播放页的章节跳过来时用）。
 (function () {
   const params = new URLSearchParams(location.search);
@@ -50,19 +50,6 @@
     const bar = shadow.querySelector('.bar');
     const watch = shadow.querySelector('.watch');
     if (watch && ep.chapters) watch.addEventListener('click', () => { watch.href = watchUrl(ep, root, currentTab()); });
-    let timer;
-    const wake = () => {
-      bar.classList.remove('idle');
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        if (bar.matches(':hover, :focus-within')) wake();
-        else bar.classList.add('idle');
-      }, 3000);
-    };
-    addEventListener('pointermove', wake, { passive: true });
-    addEventListener('touchstart', wake, { passive: true });
-    shadow.addEventListener('focusin', wake);
-    wake();
 
     // 浏览器自身的全屏（⌃⌘F / F11）不触发 Fullscreen API，只能看页面内容区是否铺满整块屏幕；
     // 限定鼠标设备，免得手机上内容区等于屏幕宽度时误判
@@ -116,7 +103,7 @@
       box-shadow: 0 10px 30px rgba(0, 0, 0, .22), 0 1px 3px rgba(0, 0, 0, .18);
       transition: opacity .35s ease, transform .35s ease;
     }
-    .bar.idle, .bar.fullscreen { opacity: 0; transform: translateY(8px); pointer-events: none; }
+    .bar.fullscreen { opacity: 0; transform: translateY(8px); pointer-events: none; }
     a, .off {
       position: relative;
       display: inline-flex; align-items: center; gap: 7px;
