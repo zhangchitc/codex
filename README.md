@@ -19,6 +19,7 @@
 - `assets/site.css`、`assets/theme.js`：首页和视频页共用的配色和顶栏。顶栏照抄博客 zhangchitc.com 的样式和菜单，深浅色和博客共用同一个设置，在哪边切换，另一边也跟着变。
 - `NNN_topic/transcript.md`：视频页的文字稿，用法见下面「生成文字稿」。
 - `assets/nav.js`：slides 页右下角的跨期导航（全部视频 / 上一期 / 下一期 / 看视频 / Blog）。「看视频」从当前这一页对应的时间开始播。`?tab=N` 直接打开第 N 页。
+- `assets/analytics.js`：访问统计，和博客共用 Cloudflare 和 Ahrefs Web Analytics，访问记在博客的同一份报表里，按 `/videos/` 路径筛选。只在线上加载，本地预览不计数。
 - `tools/chapters.py`：从成片推算每个 tab 在视频里的起始时间。
 - `thumbs-tight/NNN.jpg`：slides 截图。视频上线前首页用它做封面。
 

@@ -10,6 +10,7 @@
 - `assets/watch.css`、`assets/watch.js`：视频页的样式和播放器交互。
 - `assets/site.css`、`assets/theme.js`：首页和视频页共用的配色变量、顶栏和深浅色切换。
 - `assets/nav.js`：slides 页的跨期导航，支持 `?tab=N` 打开指定页。
+- `assets/analytics.js`：访问统计，和博客共用 Cloudflare、Ahrefs，token 照抄博客仓库的 `layouts/partials/extend_head.html`。首页和视频页直接引用，slides 页由 `nav.js` 加载。
 - `tools/chapters.py`：从成片推算章节时间点，用法见 README「生成章节」。
 - `NNN_topic/transcript.md`：视频页的文字稿，以剪映导出的字幕为准，`tools/transcript.py` 和口播稿对齐出草稿后人工通读，用法见 README「生成文字稿」。
 - `thumbs-tight/NNN.jpg`：slides 截图，视频上线前做首页封面。

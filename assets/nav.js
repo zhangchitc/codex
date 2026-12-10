@@ -17,6 +17,10 @@
   loader.onload = mount;
   document.head.appendChild(loader);
 
+  const analytics = document.createElement('script');
+  analytics.src = new URL('analytics.js', self.src).href;
+  document.head.appendChild(analytics);
+
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
   function mount() {

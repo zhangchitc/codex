@@ -191,6 +191,7 @@ ${FAVICON}
 <link rel="stylesheet" href="../assets/site.css">
 <link rel="stylesheet" href="../assets/watch.css">
 <script src="../assets/theme.js"></script>
+<script src="../assets/analytics.js" async></script>
 ${ep.youtube ? `<script type="application/ld+json">\n${videoJsonLd(ep)}\n</script>\n` : ''}</head>
 <body data-ep="${esc(ep.id)}">${siteHeader('../')}
   <main class="page">
